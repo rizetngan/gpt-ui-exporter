@@ -18,11 +18,15 @@
   <img src="docs/images/preview-demo.png" alt="GPT UI Exporter 对话预览界面" width="100%">
 </p>
 
+<p align="center">
+  <img src="docs/images/selection-preview.png" alt="按消息勾选并筛选 GPT 回复" width="100%">
+</p>
+
 ## 能做什么
 
 - **还原对话结构**：区分用户消息与助手回复，保留标题、段落、强调、列表、引用、表格、代码和链接。
 - **处理长对话**：扫描 ChatGPT 虚拟滚动区域，按消息标识去重，并恢复采集前的页面滚动位置。
-- **预览后再导出**：先检查消息顺序和排版，再选择需要的文件格式。
+- **按消息选择导出**：逐条勾选、全选、仅保留 GPT 回复或反选，只导出需要的消息。
 - **本地优先**：采集结果保存在浏览器扩展本地数据库，不需要单独注册账号或配置 API。
 
 ## 工作流程
@@ -32,7 +36,8 @@ flowchart LR
   A[打开 ChatGPT 对话] --> B[点击 GPT UI Exporter]
   B --> C[扫描并整理消息]
   C --> D[预览与检查]
-  D --> E{选择导出格式}
+  D --> S[选择需要的消息]
+  S --> E{选择导出格式}
   E --> H[HTML]
   E --> W[DOCX]
   E --> P[PDF]
@@ -92,7 +97,8 @@ irm https://raw.githubusercontent.com/rizetngan/gpt-ui-exporter/main/scripts/ins
 1. 在 `chatgpt.com` 打开需要归档的对话。
 2. 点击 Chrome 工具栏中的 GPT UI Exporter。
 3. 点击 **预览并导出**。
-4. 检查预览内容，选择 HTML、DOCX、PDF 或 RTF。
+4. 在消息列表中逐条勾选，或使用“全选 / 仅 GPT 回复 / 反选”。
+5. 选择 HTML、DOCX、PDF 或 RTF，仅导出已选消息。
 
 首次安装或更新扩展后，如果 ChatGPT 标签页一直处于打开状态，请先刷新该页面，再开始采集。
 
@@ -109,6 +115,7 @@ irm https://raw.githubusercontent.com/rizetngan/gpt-ui-exporter/main/scripts/ins
 - 只有用户主动点击采集时，扩展才读取当前 ChatGPT 标签页。
 - 不连接独立后端，不调用外部 AI API，不上传对话内容。
 - 采集结果存储在扩展本地 IndexedDB 中。
+- 仅在用户主动导出时调用 Chrome 下载管理器保存文件，不读取已有下载记录。
 - 图片在首版中保留来源地址；临时或需要登录的图片链接可能过期。
 
 ## 当前支持范围

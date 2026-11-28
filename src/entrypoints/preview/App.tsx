@@ -3,6 +3,8 @@ import type { ElementType } from 'react';
 import { ArrowLeft, Check, Code2, Download, FileText, LoaderCircle, Moon, Sun } from 'lucide-react';
 import type { BlockNode, ConversationDocument, InlineNode } from '../../lib/document/types';
 import { countWords } from '../../lib/document/normalize';
+import { selectedDocument, selectMessages } from '../../lib/document/selection';
+import type { SelectionAction } from '../../lib/document/selection';
 import { getDocument } from '../../lib/storage/database';
 import { renderStandaloneHtml } from '../../lib/export/html';
 import { renderRtf } from '../../lib/export/rtf';
@@ -31,13 +33,33 @@ function safeImageUrl(value: string): string | undefined {
   }
 }
 
-function downloadBlob(blob: Blob, name: string) {
+async function downloadBlob(blob: Blob, name: string): Promise<void> {
   const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+  let downloadId: number | undefined;
+  let cleaned = false;
+
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    chrome.downloads.onChanged.removeListener(onChanged);
+    URL.revokeObjectURL(url);
+  };
+  const onChanged = (delta: chrome.downloads.DownloadDelta) => {
+    if (downloadId !== undefined && delta.id === downloadId && (delta.state?.current === 'complete' || delta.error)) {
+      cleanup();
+    }
+  };
+
+  chrome.downloads.onChanged.addListener(onChanged);
+  try {
+    downloadId = await chrome.downloads.download({ url, filename: name, saveAs: false });
+    const [item] = await chrome.downloads.search({ id: downloadId });
+    if (item && (item.state === 'complete' || item.error)) cleanup();
+    window.setTimeout(cleanup, 5 * 60 * 1000);
+  } catch (cause) {
+    cleanup();
+    throw cause;
+  }
 }
 
 function MathView({ tex, display = false }: { tex: string; display?: boolean }) {
@@ -124,6 +146,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState('');
+  const [selection, setSelection] = useState<Set<number>>(() => new Set());
 
   useEffect(() => {
     getDocument(id).then((value) => {
@@ -131,29 +154,46 @@ export default function App() {
       else {
         setDocumentData(value);
         setTheme(value.theme);
+        setSelection(selectMessages(value, new Set(), 'all'));
       }
     }).catch(() => setError('读取本地预览失败。')).finally(() => setLoading(false));
   }, [id]);
 
-  const words = useMemo(() => documentData ? countWords(documentData) : 0, [documentData]);
+  const exportDocument = useMemo(() => documentData ? selectedDocument(documentData, selection) : undefined, [documentData, selection]);
+  const selectedCount = exportDocument?.messages.length ?? 0;
+  const words = useMemo(() => exportDocument ? countWords(exportDocument) : 0, [exportDocument]);
+  const exportDisabled = Boolean(exporting) || selectedCount === 0;
+
+  function applySelection(action: SelectionAction) {
+    if (documentData) setSelection((previous) => selectMessages(documentData, previous, action));
+  }
+
+  function toggleMessage(index: number) {
+    setSelection((previous) => {
+      const next = new Set(previous);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
 
   async function exportAs(format: 'html' | 'docx' | 'pdf' | 'rtf') {
-    if (!documentData) return;
+    if (!exportDocument || !selectedCount) return;
     if (format === 'pdf') {
       window.print();
       return;
     }
     setExporting(format);
     try {
-      const name = filename(documentData.title);
+      const name = filename(exportDocument.title);
       if (format === 'html') {
-        const html = await renderStandaloneHtml(documentData);
-        downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `${name}.html`);
+        const html = await renderStandaloneHtml(exportDocument);
+        await downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `${name}.html`);
       } else if (format === 'docx') {
         const { buildDocx } = await import('../../lib/export/docx');
-        downloadBlob(await buildDocx(documentData), `${name}.docx`);
+        await downloadBlob(await buildDocx(exportDocument), `${name}.docx`);
       } else {
-        downloadBlob(new Blob([renderRtf(documentData)], { type: 'application/rtf;charset=utf-8' }), `${name}.rtf`);
+        await downloadBlob(new Blob([renderRtf(exportDocument)], { type: 'application/rtf;charset=utf-8' }), `${name}.rtf`);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '导出失败，请重试。');
@@ -173,10 +213,10 @@ export default function App() {
         <div className="topbar-brand"><span className="brand-mark">G</span><strong>GPT UI Exporter</strong><span className="preview-label">PREVIEW</span></div>
         <div className="topbar-actions">
           <button className="theme-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="切换主题">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
-          <button className="export-button secondary" onClick={() => exportAs('rtf')} disabled={Boolean(exporting)}><FileText size={15} /> RTF</button>
-          <button className="export-button secondary" onClick={() => exportAs('docx')} disabled={Boolean(exporting)}>{exporting === 'docx' ? <LoaderCircle className="spin" size={15} /> : <FileText size={15} />} DOCX</button>
-          <button className="export-button secondary" onClick={() => exportAs('pdf')} disabled={Boolean(exporting)}><FileText size={15} /> PDF</button>
-          <button className="export-button primary" onClick={() => exportAs('html')} disabled={Boolean(exporting)}>{exporting === 'html' ? <LoaderCircle className="spin" size={15} /> : <Download size={15} />} HTML</button>
+          <button className="export-button secondary" onClick={() => exportAs('rtf')} disabled={exportDisabled}><FileText size={15} /> RTF</button>
+          <button className="export-button secondary" onClick={() => exportAs('docx')} disabled={exportDisabled}>{exporting === 'docx' ? <LoaderCircle className="spin" size={15} /> : <FileText size={15} />} DOCX</button>
+          <button className="export-button secondary" onClick={() => exportAs('pdf')} disabled={exportDisabled}><FileText size={15} /> PDF</button>
+          <button className="export-button primary" onClick={() => exportAs('html')} disabled={exportDisabled}>{exporting === 'html' ? <LoaderCircle className="spin" size={15} /> : <Download size={15} />} HTML</button>
         </div>
       </div>
     </header>
@@ -185,19 +225,28 @@ export default function App() {
       <section className="document-heading">
         <div className="document-kicker">CHATGPT CONVERSATION</div>
         <h1>{documentData.title}</h1>
-        <div className="document-stats"><span>{documentData.messages.length} 条消息</span><i /> <span>约 {words.toLocaleString()} 词</span><i /> <span>{new Date(documentData.capturedAt).toLocaleString()}</span></div>
+        <div className="document-stats"><span>{selectedCount} 条消息</span><i /> <span>约 {words.toLocaleString()} 词</span><i /> <span>{new Date(documentData.capturedAt).toLocaleString()}</span></div>
       </section>
 
       {documentData.warnings.length > 0 && <div className="warning-strip">{documentData.warnings.map((warning) => <div key={warning}>{warning}</div>)}</div>}
 
+      <div className="selection-bar" role="group" aria-label="选择导出消息">
+        <span className="selection-count" aria-live="polite">已选 <strong>{selectedCount}</strong><span className="selection-total"> / {documentData.messages.length}</span></span>
+        <div className="selection-actions">
+          <button type="button" onClick={() => applySelection('all')} disabled={selectedCount === documentData.messages.length}>全选</button>
+          <button type="button" onClick={() => applySelection('assistant')}>仅 GPT 回复</button>
+          <button type="button" onClick={() => applySelection('invert')}>反选</button>
+        </div>
+      </div>
+
       <section className="conversation">
-        {documentData.messages.map((message, index) => <article className={`message ${message.role}`} key={message.id + index}>
-          <div className="message-role"><span className={`role-mark ${message.role}`}>{message.role === 'user' ? 'U' : 'G'}</span><span>{message.role === 'user' ? 'You' : 'ChatGPT'}</span></div>
+        {documentData.messages.map((message, index) => <article className={`message ${message.role}${selection.has(index) ? '' : ' is-excluded'}`} key={message.id + index}>
+          <div className="message-role"><label className="message-selection"><input type="checkbox" checked={selection.has(index)} onChange={() => toggleMessage(index)} aria-label={`选择第 ${index + 1} 条${message.role === 'assistant' ? ' GPT 回复' : '用户消息'}`} /><span className={`role-mark ${message.role}`}>{message.role === 'user' ? 'U' : 'G'}</span><span>{message.role === 'user' ? 'You' : 'ChatGPT'}</span></label></div>
           <div className="message-content"><BlockContent blocks={message.blocks} /></div>
         </article>)}
       </section>
 
-      <footer className="document-footer"><span>Exported with GPT UI Exporter</span><span>{documentData.messages.length} messages</span></footer>
+      <footer className="document-footer"><span>Exported with GPT UI Exporter</span><span>{selectedCount} messages</span></footer>
     </main>
     {error && <div className="toast-error">{error}<button onClick={() => setError('')}>关闭</button></div>}
   </div>;

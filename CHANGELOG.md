@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2 — Selective message export
+
+- Add individual message checkboxes and batch actions: select all, GPT replies only, and invert selection.
+- Show a live selected-message count; disable all export actions when nothing is selected.
+- Apply the same selected-message set to HTML, DOCX, PDF print output and RTF.
+- Add regression tests for selection behavior, selected DOCX generation, HTML/RTF filtering and PDF print exclusion.
+- Use Chrome's downloads API to save generated files reliably after an explicit export action; do not read existing download history.
+- Wait for ChatGPT's virtualized message list to hydrate before capture, avoiding premature empty-conversation errors.
+- Add bilingual documentation and a real-browser selection screenshot.
+
 ## 0.1.1 — ChatGPT conversation compatibility
 
 - Add support for the current ChatGPT conversation DOM using `data-conversation-role`, `data-response-body` and the current user-message content markers.

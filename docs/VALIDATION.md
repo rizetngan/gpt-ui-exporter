@@ -10,7 +10,7 @@ npm test
 npm run build
 ```
 
-Latest local run: TypeScript check passed, 9 tests passed, and the production Chrome build completed successfully.
+Latest local run: TypeScript check passed, 17 tests passed, and the production Chrome build completed successfully.
 
 ## Parser regression coverage
 
@@ -27,6 +27,9 @@ Latest local run: TypeScript check passed, 9 tests passed, and the production Ch
 - Virtualized transcript scroll-host detection
 - Message order, stable IDs and original scroll-position restoration
 - Conversation title selection independent of headings inside assistant replies
+- Message selection: individual toggle, select all, assistant-only selection, and invert
+- Selected-message filtering for HTML and RTF, DOCX generation from the selected subset, and PDF print exclusion
+- Empty selection disables all export actions
 
 ## Manual browser acceptance
 
@@ -46,6 +49,9 @@ Latest local run: TypeScript check passed, 9 tests passed, and the production Ch
 | DOCX | Opens in Word and remains editable |
 | PDF | Print preview has no clipped main content |
 | RTF | Opens with Unicode text and common formatting intact |
+| Message selection | Individual checkbox, select all, GPT replies only, and invert update the selected count |
+| Selective export | HTML, DOCX, PDF and RTF contain only selected messages |
+| Empty selection | All export actions are disabled |
 | Offline | Preview and HTML rendering work without a backend |
 
 ## Latest live acceptance
@@ -54,6 +60,8 @@ Latest local run: TypeScript check passed, 9 tests passed, and the production Ch
 - Live capture: current role headers and adjacent message bodies were detected; user/assistant order and the conversation title were correct.
 - Scroll position: the original ChatGPT scroll position was restored after capture.
 - Demo preview: headings, lists, tables, an SVG chart, math and code rendered in the preview.
+- Live selection acceptance: default all-selected state, assistant-only, invert, individual toggle, select all, and empty-selection export lock all passed in Chrome.
+- Selection screenshot: `docs/images/selection-preview.png`.
 
 ## Known first-build boundaries
 

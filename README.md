@@ -18,11 +18,15 @@ Turn long ChatGPT conversations into documents you can review, edit and share.
   <img src="docs/images/preview-demo.png" alt="GPT UI Exporter conversation preview" width="100%">
 </p>
 
+<p align="center">
+  <img src="docs/images/selection-preview.png" alt="Select individual messages and GPT replies before export" width="100%">
+</p>
+
 ## What it does
 
 - **Rebuilds the conversation** — keeps user and assistant turns distinct and preserves headings, paragraphs, emphasis, lists, quotes, tables, code and links.
 - **Handles long conversations** — scans ChatGPT's virtualized scroll area, deduplicates messages and restores the original page position.
-- **Preview before export** — review message order and layout before choosing a file format.
+- **Choose what to export** — select individual turns, all messages, only GPT replies, or invert the selection; export only the messages you need.
 - **Local-first** — captures stay in the browser extension's local database. No separate account or API key is required.
 
 ## Workflow
@@ -32,7 +36,8 @@ flowchart LR
   A[Open a ChatGPT conversation] --> B[Click GPT UI Exporter]
   B --> C[Scan and normalize messages]
   C --> D[Review the preview]
-  D --> E{Choose an export format}
+  D --> S[Select messages]
+  S --> E{Choose an export format}
   E --> H[HTML]
   E --> W[DOCX]
   E --> P[PDF]
@@ -92,7 +97,8 @@ See the [installation guide](docs/INSTALL.md) for the full steps and update inst
 1. Open the conversation you want to archive on `chatgpt.com`.
 2. Click the GPT UI Exporter icon in the Chrome toolbar.
 3. Choose **预览并导出**.
-4. Review the result and choose HTML, DOCX, PDF or RTF.
+4. Select individual messages, all messages, only GPT replies, or invert the selection.
+5. Choose HTML, DOCX, PDF or RTF to export only the selected messages.
 
 After installing or updating the extension, refresh any ChatGPT tab that was already open before capturing.
 
@@ -109,6 +115,7 @@ After installing or updating the extension, refresh any ChatGPT tab that was alr
 - The extension reads the active ChatGPT tab only after the user starts a capture.
 - No separate backend, external AI API or conversation upload is used.
 - Captures are stored in extension-local IndexedDB.
+- Uses Chrome's downloads manager only after an explicit export action; it does not read existing download history.
 - Images are linked to their source URLs in this release; temporary or authenticated image URLs may expire.
 
 ## Current scope

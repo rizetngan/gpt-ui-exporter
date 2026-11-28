@@ -2,7 +2,7 @@
 
 [English](INSTALL.md) · [简体中文](INSTALL.zh-CN.md)
 
-GPT UI Exporter is distributed as an unpacked Chrome extension ZIP. The first installation requires one manual confirmation in Chrome's extension manager.
+GPT UI Exporter is distributed as an unpacked Chrome extension ZIP. The first installation requires one manual confirmation in Chrome's extension manager. It uses Chrome's downloads permission to save files only after you explicitly start an export; it does not read existing download history.
 
 ## Windows quick install
 
@@ -48,7 +48,8 @@ After Chrome loads the extension, GPT UI Exporter appears in the extensions list
 2. If the page was already open before installation, refresh it once.
 3. Click the GPT UI Exporter toolbar icon.
 4. Choose **预览并导出**.
-5. Review the conversation, then choose HTML, DOCX, PDF or RTF.
+5. Review the conversation and use individual checkboxes, Select all, GPT replies only, or Invert to choose what to export.
+6. Choose HTML, DOCX, PDF or RTF; only selected messages are included.
 
 ## Update
 

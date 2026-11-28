@@ -1,6 +1,6 @@
 {
   "name": "gpt-ui-exporter",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "High-fidelity, local-first export of ChatGPT conversations to HTML, DOCX, PDF and RTF.",
   "type": "module",

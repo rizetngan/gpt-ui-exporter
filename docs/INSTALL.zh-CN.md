@@ -2,7 +2,7 @@
 
 [English](INSTALL.md) · 简体中文
 
-GPT UI Exporter 以 Chrome 解压扩展形式分发。首次安装需要在 Chrome 扩展管理页完成一次手动加载。
+GPT UI Exporter 以 Chrome 解压扩展形式分发。首次安装需要在 Chrome 扩展管理页完成一次手动加载。扩展使用 Chrome 下载权限保存用户主动导出的文件，不读取已有下载记录。
 
 ## Windows 快速安装
 
@@ -48,7 +48,8 @@ irm https://raw.githubusercontent.com/rizetngan/gpt-ui-exporter/main/scripts/ins
 2. 如果该页面在安装扩展前就已经打开，先刷新一次。
 3. 点击 Chrome 工具栏中的 GPT UI Exporter。
 4. 点击 **预览并导出**。
-5. 检查对话内容，再选择 HTML、DOCX、PDF 或 RTF。
+5. 在预览页检查对话内容，并使用逐条勾选、全选、仅 GPT 回复或反选确定导出范围。
+6. 选择 HTML、DOCX、PDF 或 RTF，仅导出已选消息。
 
 ## 更新
 

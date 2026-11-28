@@ -11,6 +11,14 @@ Check these items in order:
 3. If the assistant is still generating, wait for it to finish before capturing.
 4. Open `chrome://extensions`, confirm GPT UI Exporter is enabled and click Reload after an update.
 
+## Why does the extension need the downloads permission?
+
+The permission lets GPT UI Exporter save HTML, DOCX and RTF files through Chrome's download manager after you explicitly start an export. The extension does not read existing download history or upload exported files or conversation content.
+
+## How do I export only GPT replies or selected messages?
+
+Each message has its own checkbox in the preview. Select messages individually, or use **Select all**, **GPT replies only**, or **Invert** to change the selection in bulk. The selected count updates live, and all four export formats include only selected messages. Export actions are disabled when nothing is selected.
+
 ## Why must I refresh ChatGPT after installing or updating?
 
 Chrome injects the content script when a page loads. Installing or reloading an extension does not replace a content script that is already running in an open ChatGPT tab.

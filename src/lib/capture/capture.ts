@@ -112,6 +112,21 @@ function collectVisible(map: Map<string, ChatMessage>): void {
   }
 }
 
+/**
+ * ChatGPT's conversation shell can appear before its virtualized message list
+ * has hydrated. Wait briefly instead of treating that normal loading window as
+ * an empty conversation.
+ */
+async function waitForMessageNodes(timeoutMs = 12000): Promise<MessageCandidate[]> {
+  const started = Date.now();
+  let nodes = getMessageNodes();
+  while (!nodes.length && Date.now() - started < timeoutMs) {
+    await sleep(250);
+    nodes = getMessageNodes();
+  }
+  return nodes;
+}
+
 function isStreaming(): boolean {
   return Boolean(document.querySelector('[data-testid="stop-button"], button[aria-label*="Stop generating"], button[aria-label*="Stop streaming"]'));
 }
@@ -130,10 +145,11 @@ function makeTitle(): string {
 }
 
 export async function captureConversation(): Promise<ConversationDocument> {
-  const initialNodes = getMessageNodes();
+  notify({ phase: 'waiting', found: 0, scanned: 0, detail: '等待对话内容加载' });
+  const initialNodes = await waitForMessageNodes();
   const anchor = initialNodes[0]?.node;
   if (!anchor) {
-    throw new Error('没有识别到当前 ChatGPT 对话。请确认页面已打开聊天记录；如果刚安装或更新扩展，请刷新 ChatGPT 页面后重试。');
+    throw new Error('没有识别到当前 ChatGPT 对话。请等待聊天内容加载完成后重试；如果刚安装或更新扩展，请刷新 ChatGPT 页面。');
   }
 
   const warnings: string[] = [];

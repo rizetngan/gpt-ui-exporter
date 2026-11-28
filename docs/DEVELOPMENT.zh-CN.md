@@ -51,7 +51,7 @@ src/
     preview/            对话预览与导出界面
   lib/
     capture/            DOM 适配、虚拟滚动与解析
-    document/           统一语义文档模型
+    document/           统一语义文档模型与消息选择
     export/             HTML、DOCX、RTF 导出
     storage/            扩展本地 IndexedDB
   styles/               公共样式

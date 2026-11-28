@@ -51,7 +51,7 @@ src/
     preview/            Conversation preview and export UI
   lib/
     capture/            DOM adapters, virtual scrolling and parsing
-    document/           Shared semantic document model
+    document/           Shared semantic document model and message selection
     export/             HTML, DOCX and RTF serializers
     storage/            Extension-local IndexedDB
   styles/               Shared styles

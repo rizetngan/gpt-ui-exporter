@@ -109,4 +109,51 @@ describe('conversation capture', () => {
     expect(scroller.scrollTop).toBe(420);
     expect(result.warnings).toEqual([]);
   });
+
+  it('waits for ChatGPT to hydrate its message list before capturing', async () => {
+    document.body.innerHTML = '<main></main>';
+    document.title = 'Hydration fixture | ChatGPT';
+    history.replaceState({}, '', '/c/test-hydration');
+
+    const main = document.querySelector('main');
+    expect(main).not.toBeNull();
+    if (!main) return;
+
+    window.setTimeout(() => {
+      main.innerHTML = `
+        <div data-mcp-app-scroll-host="true" style="overflow-y:auto;height:600px">
+          <div data-rail-chat-transcript="true">
+            <div data-virtualized-turn="">
+              <div class="BQZwFn7g">
+                <h4 data-conversation-role="user">You</h4>
+                <div data-chatgpt-search-unit-key="late-user" data-chatgpt-search-message-ids="late-user">
+                  <div data-user-message-bubble="true">
+                    <div data-markdown-text-tone="user-message"><p>Hydrated user message</p></div>
+                  </div>
+                </div>
+                <div data-chatgpt-search-unit-key="late-assistant">
+                  <h4 data-conversation-role="assistant">ChatGPT</h4>
+                  <div data-response-body="late-assistant">
+                    <div data-markdown-text-style="assistant-message"><p>Hydrated assistant response</p></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }, 300);
+
+    const result = await captureConversation();
+
+    expect(result.messages).toHaveLength(2);
+    const userMessage = result.messages[0];
+    const assistantMessage = result.messages[1];
+    expect(userMessage).toBeDefined();
+    expect(assistantMessage).toBeDefined();
+    if (userMessage && assistantMessage) {
+      expect(plainTextFromBlocks(userMessage.blocks)).toContain('Hydrated user message');
+      expect(plainTextFromBlocks(assistantMessage.blocks)).toContain('Hydrated assistant response');
+    }
+  });
 });
