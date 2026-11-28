@@ -142,6 +142,10 @@ export function parseBlocks(root: Element): BlockNode[] {
 }
 
 export function parseMessageContent(message: Element): BlockNode[] {
-  const content = message.querySelector('.markdown, [data-testid="message-content"], [class*="message-content"], .whitespace-pre-wrap') ?? message;
+  const content = message.querySelector(
+    '[data-markdown-text-style="assistant-message"], [data-markdown-text-tone="user-message"]',
+  ) ?? message.querySelector(
+    '.markdown, [data-testid="message-content"], [class*="message-content"], .whitespace-pre-wrap',
+  ) ?? message;
   return parseBlocks(content);
 }

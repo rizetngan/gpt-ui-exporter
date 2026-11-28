@@ -2,23 +2,78 @@ import type { ChatMessage, ConversationDocument, CaptureProgress } from '../docu
 import { parseMessageContent } from './dom-parser';
 import { plainTextFromBlocks } from '../document/normalize';
 
-const MESSAGE_SELECTOR = '[data-message-author-role]';
+type MessageRole = 'user' | 'assistant';
+type MessageCandidate = { node: Element; role: MessageRole };
+
+const LEGACY_MESSAGE_SELECTOR = '[data-message-author-role]';
+const MODERN_ROLE_SELECTOR = '[data-conversation-role="user"], [data-conversation-role="assistant"]';
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function notify(progress: CaptureProgress): void {
   try { chrome.runtime.sendMessage({ type: 'GPT_UI_PROGRESS', progress }); } catch { /* popup may be closed */ }
 }
 
-function getMessageNodes(): Element[] {
-  const nodes = Array.from(document.querySelectorAll(MESSAGE_SELECTOR));
-  return nodes.filter((node) => {
-    const role = node.getAttribute('data-message-author-role');
-    return (role === 'user' || role === 'assistant') && !node.closest('[aria-hidden="true"]');
-  });
+function isMessageRole(value: string | null): value is MessageRole {
+  return value === 'user' || value === 'assistant';
+}
+
+/**
+ * ChatGPT has used more than one conversation DOM:
+ * - Legacy: [data-message-author-role]
+ * - Current: h4[data-conversation-role] followed by the message body
+ *
+ * Keep both adapters so a ChatGPT UI rollout does not break older layouts.
+ */
+function getMessageNodes(): MessageCandidate[] {
+  const legacy = Array.from(document.querySelectorAll(LEGACY_MESSAGE_SELECTOR))
+    .flatMap((node): MessageCandidate[] => {
+      const role = node.getAttribute('data-message-author-role');
+      return isMessageRole(role) && !node.closest('[aria-hidden="true"]')
+        ? [{ node, role }]
+        : [];
+    });
+
+  if (legacy.length) return legacy;
+
+  const modern = Array.from(document.querySelectorAll(MODERN_ROLE_SELECTOR))
+    .flatMap((header): MessageCandidate[] => {
+      const role = header.getAttribute('data-conversation-role');
+      if (!isMessageRole(role) || header.closest('[aria-hidden="true"]')) return [];
+
+      let content = header.nextElementSibling;
+      if (role === 'assistant' && !content?.matches('[data-response-body]')) {
+        content = header.parentElement?.querySelector(':scope > [data-response-body]') ?? content;
+      }
+      if (role === 'user' && !content?.matches('[data-chatgpt-search-unit-key], [data-user-message-bubble]')) {
+        content = header.parentElement?.querySelector(':scope > [data-chatgpt-search-unit-key], :scope > [data-user-message-bubble]') ?? content;
+      }
+
+      return content && !content.closest('[aria-hidden="true"]') ? [{ node: content, role }] : [];
+    });
+
+  if (modern.length) return modern;
+
+  // Fallback for transitional ChatGPT builds where the role heading is absent
+  // but the message body attributes are already present.
+  const transitional = Array.from(document.querySelectorAll('[data-user-message-bubble="true"], [data-response-body]'))
+    .map((node): MessageCandidate => {
+      const isUser = node.matches('[data-user-message-bubble="true"]');
+      return {
+        node: isUser ? node.closest('[data-chatgpt-search-unit-key]') ?? node : node,
+        role: isUser ? 'user' : 'assistant',
+      };
+    });
+
+  return transitional.filter(({ node }) => !node.closest('[aria-hidden="true"]'));
 }
 
 function findScroller(anchor: Element): HTMLElement {
-  let current: HTMLElement | null = anchor.parentElement;
+  const explicitHost = anchor.closest('[data-mcp-app-scroll-host="true"], .thread-scroll-container');
+  if (explicitHost instanceof HTMLElement && explicitHost.scrollHeight > explicitHost.clientHeight + 80) {
+    return explicitHost;
+  }
+
+  let current: HTMLElement | null = anchor.parentElement as HTMLElement | null;
   let best: HTMLElement | null = null;
   while (current && current !== document.body && current !== document.documentElement) {
     const style = getComputedStyle(current);
@@ -30,12 +85,16 @@ function findScroller(anchor: Element): HTMLElement {
   return best ?? (document.scrollingElement as HTMLElement) ?? document.documentElement;
 }
 
-function stableId(node: Element, role: string, blocks: ChatMessage['blocks']): string {
-  const turn = node.closest('[data-testid^="conversation-turn"]');
+function stableId(node: Element, role: MessageRole, blocks: ChatMessage['blocks']): string {
+  const messageIds = node.getAttribute('data-chatgpt-search-message-ids')
+    || node.closest('[data-chatgpt-search-message-ids]')?.getAttribute('data-chatgpt-search-message-ids');
   const explicit = node.getAttribute('data-message-id')
-    || turn?.getAttribute('data-testid')
-    || turn?.getAttribute('data-message-id');
+    || node.getAttribute('data-response-body')
+    || messageIds?.trim().split(/\s+/).find(Boolean)
+    || node.closest('[data-testid^="conversation-turn"]')?.getAttribute('data-testid');
+
   if (explicit) return explicit;
+
   const text = plainTextFromBlocks(blocks).slice(0, 500);
   let hash = 2166136261;
   for (const char of `${role}:${text}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
@@ -43,12 +102,11 @@ function stableId(node: Element, role: string, blocks: ChatMessage['blocks']): s
 }
 
 function collectVisible(map: Map<string, ChatMessage>): void {
-  for (const node of getMessageNodes()) {
-    const role = node.getAttribute('data-message-author-role');
-    if (role !== 'user' && role !== 'assistant') continue;
+  for (const { node, role } of getMessageNodes()) {
     const blocks = parseMessageContent(node);
     const text = plainTextFromBlocks(blocks).trim();
     if (!blocks.length || !text && !blocks.some((block) => block.type === 'image' || block.type === 'svg')) continue;
+
     const id = stableId(node, role, blocks);
     if (!map.has(id)) map.set(id, { id, role, blocks });
   }
@@ -65,16 +123,18 @@ async function waitForGeneration(): Promise<boolean> {
 }
 
 function makeTitle(): string {
+  const pageTitle = document.title.replace(/\s*[|–-]\s*ChatGPT\s*$/i, '').trim();
   const title = document.querySelector('[data-testid="conversation-title"]')?.textContent?.trim()
-    || document.querySelector('main h1')?.textContent?.trim()
-    || document.title.replace(/\s*[|–-]\s*ChatGPT\s*$/i, '').trim();
+    || (pageTitle && !/^chatgpt$/i.test(pageTitle) ? pageTitle : '');
   return title || 'ChatGPT Conversation';
 }
 
 export async function captureConversation(): Promise<ConversationDocument> {
   const initialNodes = getMessageNodes();
-  const anchor = initialNodes[0];
-  if (!anchor) throw new Error('没有检测到当前对话。请先打开一条 ChatGPT 聊天记录。');
+  const anchor = initialNodes[0]?.node;
+  if (!anchor) {
+    throw new Error('没有识别到当前 ChatGPT 对话。请确认页面已打开聊天记录；如果刚安装或更新扩展，请刷新 ChatGPT 页面后重试。');
+  }
 
   const warnings: string[] = [];
   notify({ phase: 'waiting', found: 0, scanned: 0, detail: '等待回复生成完成' });
@@ -106,11 +166,16 @@ export async function captureConversation(): Promise<ConversationDocument> {
         stableBottom = 0;
       }
       if (scroller.scrollTop === lastTop && stableBottom >= 1) break;
+
       lastTop = scroller.scrollTop;
-      scroller.scrollTop = Math.min(maxTop, scroller.scrollTop + Math.max(220, Math.round(scroller.clientHeight * 0.72)));
-      await sleep(180);
+      scroller.scrollTop = Math.min(
+        maxTop,
+        scroller.scrollTop + Math.max(220, Math.round(scroller.clientHeight * 0.72)),
+      );
+      await sleep(220);
       collectVisible(messages);
       scanned += 1;
+
       if (scanned % 4 === 0) {
         notify({ phase: 'scanning', found: messages.size, scanned, detail: `已读取 ${messages.size} 条消息` });
       }
@@ -123,7 +188,7 @@ export async function captureConversation(): Promise<ConversationDocument> {
   }
 
   const result = Array.from(messages.values());
-  if (!result.length) throw new Error('页面中没有提取到可导出的消息内容。');
+  if (!result.length) throw new Error('已找到对话区域，但没有提取到可导出的消息内容。请刷新页面后重试。');
   if (result.length < getMessageNodes().length) warnings.push('部分消息未能完成解析，请检查预览中的消息数量。');
 
   const id = location.pathname.match(/\/c\/([^/?]+)/)?.[1] || crypto.randomUUID();
