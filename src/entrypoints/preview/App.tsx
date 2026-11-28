@@ -1,0 +1,204 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { ElementType } from 'react';
+import { ArrowLeft, Check, Code2, Download, FileText, LoaderCircle, Moon, Sun } from 'lucide-react';
+import type { BlockNode, ConversationDocument, InlineNode } from '../../lib/document/types';
+import { countWords } from '../../lib/document/normalize';
+import { getDocument } from '../../lib/storage/database';
+import { renderStandaloneHtml } from '../../lib/export/html';
+import { renderRtf } from '../../lib/export/rtf';
+
+function filename(value: string): string {
+  return (value || 'chatgpt-conversation').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 90) || 'chatgpt-conversation';
+}
+
+function safeHttpUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function safeImageUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+    if (url.protocol === 'data:' && /^data:image\//i.test(value)) return value;
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function MathView({ tex, display = false }: { tex: string; display?: boolean }) {
+  const [html, setHtml] = useState('');
+  useEffect(() => {
+    let active = true;
+    void import('katex/dist/katex.min.css');
+    import('katex').then(({ default: katex }) => {
+      if (active) setHtml(katex.renderToString(tex, { throwOnError: false, displayMode: display, strict: 'ignore' }));
+    });
+    return () => { active = false; };
+  }, [tex, display]);
+  const Tag = display ? 'div' : 'span';
+  return <Tag className={display ? 'math-block' : 'math-inline'} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+function InlineContent({ nodes }: { nodes: InlineNode[] }) {
+  return <>{nodes.map((node, index) => {
+    if (node.type === 'text') {
+      let content: React.ReactNode = node.text;
+      for (const mark of node.marks ?? []) {
+        if (mark === 'bold') content = <strong>{content}</strong>;
+        if (mark === 'italic') content = <em>{content}</em>;
+        if (mark === 'strike') content = <s>{content}</s>;
+        if (mark === 'code') content = <code className="inline-code">{content}</code>;
+      }
+      return <span key={index}>{content}</span>;
+    }
+    if (node.type === 'math') return <MathView key={index} tex={node.tex} />;
+    if (node.type === 'image') {
+      const src = safeImageUrl(node.src);
+      return src ? <img className="inline-image" key={index} src={src} alt={node.alt} loading="lazy" /> : null;
+    }
+    const href = safeHttpUrl(node.href);
+    return href
+      ? <a key={index} href={href} target="_blank" rel="noreferrer"><InlineContent nodes={node.children} /></a>
+      : <InlineContent key={index} nodes={node.children} />;
+  })}</>;
+}
+
+function CodeBlock({ block }: { block: Extract<BlockNode, { type: 'code' }> }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    await navigator.clipboard.writeText(block.code);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1300);
+  }
+  return <pre className="code-block">
+    <div className="code-toolbar"><span>{block.language || 'CODE'}</span><button onClick={copy}>{copied ? <Check size={13} /> : <Code2 size={13} />}{copied ? '已复制' : '复制'}</button></div>
+    <code>{block.code}</code>
+  </pre>;
+}
+
+function BlockContent({ blocks }: { blocks: BlockNode[] }) {
+  return <>{blocks.map((block, index) => {
+    switch (block.type) {
+      case 'paragraph': return <p key={index}><InlineContent nodes={block.children} /></p>;
+      case 'heading': {
+        const Tag = `h${block.level}` as ElementType;
+        return <Tag key={index}><InlineContent nodes={block.children} /></Tag>;
+      }
+      case 'code': return <CodeBlock key={index} block={block} />;
+      case 'quote': return <blockquote key={index}><BlockContent blocks={block.children} /></blockquote>;
+      case 'list': {
+        const Tag = block.ordered ? 'ol' : 'ul';
+        return <Tag key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}><BlockContent blocks={item} /></li>)}</Tag>;
+      }
+      case 'table': return <div className="table-wrap" key={index}><table><tbody>{block.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}><InlineContent nodes={cell} /></td>)}</tr>)}</tbody></table></div>;
+      case 'image': {
+        const src = safeImageUrl(block.src);
+        return src ? <figure key={index}><img src={src} alt={block.alt} loading="lazy" />{block.alt && <figcaption>{block.alt}</figcaption>}</figure> : null;
+      }
+      case 'math': return <MathView key={index} tex={block.tex} display={block.display} />;
+      case 'svg': return <div className="diagram" key={index} dangerouslySetInnerHTML={{ __html: block.markup }} />;
+      case 'rule': return <hr key={index} />;
+    }
+  })}</>;
+}
+
+export default function App() {
+  const id = new URLSearchParams(location.search).get('id') || '';
+  const [documentData, setDocumentData] = useState<ConversationDocument>();
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [exporting, setExporting] = useState('');
+
+  useEffect(() => {
+    getDocument(id).then((value) => {
+      if (!value) setError('找不到这份本地预览。请返回 ChatGPT 重新采集。');
+      else {
+        setDocumentData(value);
+        setTheme(value.theme);
+      }
+    }).catch(() => setError('读取本地预览失败。')).finally(() => setLoading(false));
+  }, [id]);
+
+  const words = useMemo(() => documentData ? countWords(documentData) : 0, [documentData]);
+
+  async function exportAs(format: 'html' | 'docx' | 'pdf' | 'rtf') {
+    if (!documentData) return;
+    if (format === 'pdf') {
+      window.print();
+      return;
+    }
+    setExporting(format);
+    try {
+      const name = filename(documentData.title);
+      if (format === 'html') {
+        const html = await renderStandaloneHtml(documentData);
+        downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `${name}.html`);
+      } else if (format === 'docx') {
+        const { buildDocx } = await import('../../lib/export/docx');
+        downloadBlob(await buildDocx(documentData), `${name}.docx`);
+      } else {
+        downloadBlob(new Blob([renderRtf(documentData)], { type: 'application/rtf;charset=utf-8' }), `${name}.rtf`);
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '导出失败，请重试。');
+    } finally {
+      setExporting('');
+    }
+  }
+
+  if (loading) return <div className="state-screen"><LoaderCircle className="spin" size={22} /><span>正在载入预览…</span></div>;
+  if (error && !documentData) return <div className="state-screen error-state"><p>{error}</p></div>;
+  if (!documentData) return null;
+
+  return <div className={`preview-app ${theme}`} data-theme={theme}>
+    <header className="topbar">
+      <div className="topbar-inner">
+        <a className="back-link" href={documentData.sourceUrl} title="返回原始对话"><ArrowLeft size={16} /></a>
+        <div className="topbar-brand"><span className="brand-mark">G</span><strong>GPT UI Exporter</strong><span className="preview-label">PREVIEW</span></div>
+        <div className="topbar-actions">
+          <button className="theme-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="切换主题">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
+          <button className="export-button secondary" onClick={() => exportAs('rtf')} disabled={Boolean(exporting)}><FileText size={15} /> RTF</button>
+          <button className="export-button secondary" onClick={() => exportAs('docx')} disabled={Boolean(exporting)}>{exporting === 'docx' ? <LoaderCircle className="spin" size={15} /> : <FileText size={15} />} DOCX</button>
+          <button className="export-button secondary" onClick={() => exportAs('pdf')} disabled={Boolean(exporting)}><FileText size={15} /> PDF</button>
+          <button className="export-button primary" onClick={() => exportAs('html')} disabled={Boolean(exporting)}>{exporting === 'html' ? <LoaderCircle className="spin" size={15} /> : <Download size={15} />} HTML</button>
+        </div>
+      </div>
+    </header>
+
+    <main className="document-shell">
+      <section className="document-heading">
+        <div className="document-kicker">CHATGPT CONVERSATION</div>
+        <h1>{documentData.title}</h1>
+        <div className="document-stats"><span>{documentData.messages.length} 条消息</span><i /> <span>约 {words.toLocaleString()} 词</span><i /> <span>{new Date(documentData.capturedAt).toLocaleString()}</span></div>
+      </section>
+
+      {documentData.warnings.length > 0 && <div className="warning-strip">{documentData.warnings.map((warning) => <div key={warning}>{warning}</div>)}</div>}
+
+      <section className="conversation">
+        {documentData.messages.map((message, index) => <article className={`message ${message.role}`} key={message.id + index}>
+          <div className="message-role"><span className={`role-mark ${message.role}`}>{message.role === 'user' ? 'U' : 'G'}</span><span>{message.role === 'user' ? 'You' : 'ChatGPT'}</span></div>
+          <div className="message-content"><BlockContent blocks={message.blocks} /></div>
+        </article>)}
+      </section>
+
+      <footer className="document-footer"><span>Exported with GPT UI Exporter</span><span>{documentData.messages.length} messages</span></footer>
+    </main>
+    {error && <div className="toast-error">{error}<button onClick={() => setError('')}>关闭</button></div>}
+  </div>;
+}
