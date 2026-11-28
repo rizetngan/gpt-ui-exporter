@@ -10,6 +10,8 @@ npm test
 npm run build
 ```
 
+Latest local run: TypeScript check passed, 9 tests passed, and the production Chrome build completed successfully.
+
 ## Parser regression coverage
 
 - Headings, paragraphs and inline emphasis
@@ -20,6 +22,11 @@ npm run build
 - KaTeX annotation extraction
 - SVG script/event-handler stripping
 - Removal of action buttons and hidden controls
+- Legacy `data-message-author-role` capture adapter
+- Current `data-conversation-role` / `data-response-body` capture adapter
+- Virtualized transcript scroll-host detection
+- Message order, stable IDs and original scroll-position restoration
+- Conversation title selection independent of headings inside assistant replies
 
 ## Manual browser acceptance
 
@@ -27,7 +34,9 @@ npm run build
 | --- | --- |
 | ChatGPT new-chat page | Extension explains that a conversation must be opened |
 | Normal conversation | Capture completes and preview opens |
+| Current ChatGPT conversation layout | Reads `data-conversation-role` headers and adjacent message bodies |
 | User / assistant turns | Correct order and role presentation |
+| Conversation title | Uses the ChatGPT conversation title, not a heading inside an assistant reply |
 | Long conversation | Scanning advances through virtualized turns without duplicates |
 | Mid-page starting position | Original ChatGPT scroll position is restored |
 | Streaming response | Waits up to the configured limit and reports a warning if still active |
@@ -38,6 +47,13 @@ npm run build
 | PDF | Print preview has no clipped main content |
 | RTF | Opens with Unicode text and common formatting intact |
 | Offline | Preview and HTML rendering work without a backend |
+
+## Latest live acceptance
+
+- Environment: Windows + Chrome 158, current ChatGPT conversation layout.
+- Live capture: current role headers and adjacent message bodies were detected; user/assistant order and the conversation title were correct.
+- Scroll position: the original ChatGPT scroll position was restored after capture.
+- Demo preview: headings, lists, tables, an SVG chart, math and code rendered in the preview.
 
 ## Known first-build boundaries
 

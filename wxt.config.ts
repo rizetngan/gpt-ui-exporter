@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'wxt';
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 const icons = {
   16: 'icons/icon-16.png',
@@ -13,7 +16,7 @@ export default defineConfig({
   manifest: {
     name: 'GPT UI Exporter',
     description: 'Restore ChatGPT conversations as polished, editable documents.',
-    version: '0.1.0',
+    version,
     icons,
     permissions: ['activeTab'],
     host_permissions: ['https://chatgpt.com/*', 'https://chat.openai.com/*'],

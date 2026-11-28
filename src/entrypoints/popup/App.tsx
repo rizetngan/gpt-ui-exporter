@@ -53,7 +53,7 @@ export default function App() {
       <header className="brand">
         <div className="brand-mark"><MessageSquareText size={18} strokeWidth={2.2} /></div>
         <div><strong>GPT UI Exporter</strong><span>Conversation archive</span></div>
-        <span className="version">0.1.0</span>
+        <span className="version">0.1.1</span>
       </header>
 
       <section className="capture-card">

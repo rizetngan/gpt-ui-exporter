@@ -61,7 +61,18 @@ Renderers consume the same model. They do not independently scrape the page, whi
 5. It restores the original scroll position even if parsing fails.
 6. The result reports scan-limit and partial-capture warnings instead of silently claiming a complete export.
 
-The first release uses the rendered DOM and does not depend on undocumented private conversation endpoints. ChatGPT can change its DOM; selectors and fixtures therefore need regression coverage.
+The adapter reads the rendered DOM and does not depend on undocumented private conversation endpoints. ChatGPT can change its DOM; selectors and fixtures therefore need regression coverage.
+
+## DOM compatibility
+
+The capture layer keeps two message adapters:
+
+- **Legacy layout** — messages exposed through `[data-message-author-role]`.
+- **Current layout** — role headers exposed through `[data-conversation-role]`, followed by the user or assistant content node. Assistant content is exposed through `[data-response-body]`; user content is read from the adjacent user-message container.
+
+For the current layout, the transcript is hosted inside ChatGPT's virtualized conversation area. The scanner prefers the dedicated scroll host (`[data-mcp-app-scroll-host="true"]` / `.thread-scroll-container`), walks it in overlapping viewport steps, and deduplicates using message identifiers exposed by the page.
+
+The adapter deliberately keeps parsing separate from the role/header lookup. A future ChatGPT markup change should be handled by updating the DOM adapter and its fixtures, not by rewriting the document model or export renderers.
 
 ## Export boundaries
 
