@@ -121,6 +121,25 @@ irm https://raw.githubusercontent.com/rizetngan/gpt-ui-exporter/main/scripts/ins
 | 浏览器打印 | 打印当前网页 | 先重建用户与助手的消息结构，再生成 PDF |
 | 保存网页 | 保存网页本身 | 输出独立 HTML 阅读视图，也可导出可编辑的 DOCX 和 RTF |
 
+## 使用 Agent 安装
+
+将下面的任务交给能够操作 Windows 电脑的 Agent：
+
+```text
+请从官方 GitHub 仓库安装 GPT UI Exporter：
+https://github.com/rizetngan/gpt-ui-exporter
+
+1. 检查电脑是否已安装 Google Chrome。
+2. 打开仓库最新稳定版 Release，下载对应版本的 gpt-ui-exporter-<版本号>-chrome.zip 和 SHA256SUMS.txt。
+3. 解压前先按发布清单校验 ZIP 的 SHA-256；校验不一致立即停止。
+4. 将扩展解压到 %LOCALAPPDATA%\GPT UI Exporter，并保持目录位置不变。
+5. 打开 chrome://extensions，引导我开启开发者模式并点击“加载已解压的扩展程序”，选择包含 manifest.json 的目录。首次加载需要我在 Chrome 中确认。
+6. 确认扩展已出现在列表中，并告诉我如何固定到工具栏。
+7. 安装期间不要读取或采集任何 ChatGPT 对话；我会自行打开目标对话并主动启动采集。
+```
+
+完整的手动安装、更新和故障排查见[安装指南](docs/INSTALL.zh-CN.md)。
+
 ## 隐私与数据
 
 - 只有用户主动点击采集时，扩展才读取当前 ChatGPT 标签页。
