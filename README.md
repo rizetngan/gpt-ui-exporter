@@ -121,6 +121,25 @@ After installing or updating the extension, refresh any ChatGPT tab that was alr
 | Browser print | Print the current page | Rebuilds the user/assistant message structure before generating a PDF |
 | Save page | Save the webpage itself | Produces a standalone HTML reading view plus editable DOCX and RTF exports |
 
+## Install with an AI Agent
+
+Copy this task to an agent authorized to operate your Windows computer:
+
+```text
+Install GPT UI Exporter from its official GitHub repository:
+https://github.com/rizetngan/gpt-ui-exporter
+
+1. Check that Google Chrome is installed.
+2. Open the latest stable GitHub Release and download the matching gpt-ui-exporter-<version>-chrome.zip and SHA256SUMS.txt.
+3. Verify the ZIP against the release checksum before extracting it. Stop if the checksum does not match.
+4. Extract the extension to %LOCALAPPDATA%\GPT UI Exporter and keep that folder in place.
+5. Open chrome://extensions. Guide me through enabling Developer mode and choosing Load unpacked; select the extracted folder containing manifest.json. The first load requires my confirmation in Chrome.
+6. Confirm that GPT UI Exporter appears in the extensions list and tell me how to pin it.
+7. Do not read or capture any ChatGPT conversation during installation. I will open the conversation and start capture myself.
+```
+
+See the [full installation guide](docs/INSTALL.md) for manual setup, updates and troubleshooting.
+
 ## Privacy and data
 
 - The extension reads the active ChatGPT tab only after the user starts a capture.
