@@ -26,10 +26,12 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@wxt-dev/module-react": "^1.2.2",
+    "fflate": "^0.8.3",
     "jsdom": "^27.2.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
-    "wxt": "^0.21.5",
-    "fflate": "^0.8.3"
-  }
+    "wxt": "^0.21.5"
+  },
+  "license": "MPL-2.0",
+  "author": "Rizet Ngan"
 }
