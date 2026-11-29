@@ -8,7 +8,7 @@
 
 [![Latest Release](https://img.shields.io/github/v/release/rizetngan/gpt-ui-exporter?display_name=tag)](https://github.com/rizetngan/gpt-ui-exporter/releases)
 [![CI](https://github.com/rizetngan/gpt-ui-exporter/actions/workflows/ci.yml/badge.svg)](https://github.com/rizetngan/gpt-ui-exporter/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
 [下载最新版本](https://github.com/rizetngan/gpt-ui-exporter/releases/latest) · [安装指南](docs/INSTALL.zh-CN.md)
 
@@ -165,6 +165,6 @@ https://github.com/rizetngan/gpt-ui-exporter
 - [常见问题](docs/FAQ.zh-CN.md)
 - [更新日志](CHANGELOG.md)
 
-## License
+## 开源许可
 
-MIT，详见 [LICENSE](LICENSE)。
+本项目原创软件源代码采用 [MPL-2.0](LICENSE)，原创文档文字与说明性流程图采用 [CC BY 4.0](CONTENT-LICENSE)。产品截图、ChatGPT 界面截图、标识及第三方材料不在内容授权范围内。运行时依赖的许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本次调整之前的 Release 和 Tag 仍按原 MIT 条款授权。
