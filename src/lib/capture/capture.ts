@@ -1,8 +1,19 @@
 import type { ChatMessage, ConversationDocument, CaptureProgress } from '../document/types';
 import { parseMessageContent } from './dom-parser';
 import { ImageArchive } from './image-assets';
+import { archiveInteractiveResources } from './interactive-assets';
 import { imageNodes, withoutImages } from '../document/images';
 import { plainTextFromBlocks } from '../document/normalize';
+
+function collectInteractiveWarnings(blocks: ChatMessage['blocks']): string[] {
+  const warnings: string[] = [];
+  for (const block of blocks) {
+    if (block.type === 'interactive') warnings.push(...(block.warnings || []));
+    else if (block.type === 'quote') warnings.push(...collectInteractiveWarnings(block.children));
+    else if (block.type === 'list') for (const item of block.items) warnings.push(...collectInteractiveWarnings(item));
+  }
+  return warnings;
+}
 
 type MessageRole = 'user' | 'assistant';
 type MessageCandidate = { node: Element; role: MessageRole };
@@ -103,9 +114,9 @@ function stableId(node: Element, role: MessageRole, blocks: ChatMessage['blocks'
   return `${role}-${(hash >>> 0).toString(16)}`;
 }
 
-function collectVisible(map: Map<string, ChatMessage>, archive?: ImageArchive): void {
+function collectVisible(map: Map<string, ChatMessage>, archive?: ImageArchive, includeInteractive = true): void {
   for (const { node, role } of getMessageNodes()) {
-    const blocks = parseMessageContent(node);
+    const blocks = parseMessageContent(node, includeInteractive);
     const text = plainTextFromBlocks(blocks).trim();
     if (!blocks.length || !text && !blocks.some((block) => block.type === 'svg') && !imageNodes(blocks).length) continue;
 
@@ -153,7 +164,7 @@ function makeTitle(): string {
   return title || 'ChatGPT Conversation';
 }
 
-export async function captureConversation(includeImages = true): Promise<ConversationDocument> {
+export async function captureConversation(includeImages = true, includeInteractive = true): Promise<ConversationDocument> {
   notify({ phase: 'waiting', found: 0, scanned: 0, detail: '等待对话内容加载' });
   const initialNodes = await waitForMessageNodes();
   const anchor = initialNodes[0]?.node;
@@ -175,7 +186,7 @@ export async function captureConversation(includeImages = true): Promise<Convers
     scroller.style.scrollBehavior = 'auto';
     scroller.scrollTop = 0;
     await sleep(260);
-    collectVisible(messages, archive);
+    collectVisible(messages, archive, includeInteractive);
     notify({ phase: 'scanning', found: messages.size, scanned: 1, detail: '正在读取完整对话' });
 
     let lastTop = -1;
@@ -199,7 +210,7 @@ export async function captureConversation(includeImages = true): Promise<Convers
         scroller.scrollTop + Math.max(220, Math.round(scroller.clientHeight * 0.72)),
       );
       await sleep(220);
-      collectVisible(messages, archive);
+      collectVisible(messages, archive, includeInteractive);
       scanned += 1;
 
       if (scanned % 4 === 0) {
@@ -214,7 +225,10 @@ export async function captureConversation(includeImages = true): Promise<Convers
   }
 
   const collected = Array.from(messages.values());
-  const result = archive ? await archive.resolve(collected) : collected;
+  let result = archive ? await archive.resolve(collected) : collected;
+  if (includeInteractive) result = await archiveInteractiveResources(result, location.href);
+  const interactiveWarnings = result.flatMap(message => collectInteractiveWarnings(message.blocks));
+  warnings.push(...interactiveWarnings.filter((warning, index) => interactiveWarnings.indexOf(warning) === index));
   if (!result.length) throw new Error('已找到对话区域，但没有提取到可导出的消息内容。请刷新页面后重试。');
   if (result.length < getMessageNodes().length) warnings.push('部分消息未能完成解析，请检查预览中的消息数量。');
 
@@ -224,7 +238,7 @@ export async function captureConversation(includeImages = true): Promise<Convers
 
   notify({ phase: 'complete', found: result.length, scanned: result.length, detail: '采集完成' });
   return {
-    schemaVersion: 1, id, title: makeTitle(), sourceUrl: location.href,
-    capturedAt: new Date().toISOString(), theme, messages: result, warnings, imagesCaptured: includeImages,
+    schemaVersion: 2, id, title: makeTitle(), sourceUrl: location.href,
+    capturedAt: new Date().toISOString(), theme, messages: result, warnings, imagesCaptured: includeImages, interactiveCaptured: includeInteractive,
   };
 }

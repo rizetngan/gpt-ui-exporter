@@ -4,13 +4,13 @@ import { renderRtf } from '../src/lib/export/rtf';
 import type { ConversationDocument } from '../src/lib/document/types';
 
 const sample: ConversationDocument = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'sample',
   title: 'Export test',
   sourceUrl: 'https://chatgpt.com/c/sample',
   capturedAt: '2026-11-28T00:00:00.000Z',
   theme: 'light',
-  warnings: [],
+  warnings: ['Interactive source warning.', 'External script removed.'],
   messages: [{
     id: 'm1',
     role: 'assistant',
@@ -19,18 +19,24 @@ const sample: ConversationDocument = {
       { type: 'paragraph', children: [{ type: 'text', text: 'Hello ', marks: ['bold'] }, { type: 'link', href: 'https://example.com', children: [{ type: 'text', text: 'world' }] }] },
       { type: 'math', tex: 'x^2 + y^2', display: true },
       { type: 'code', language: 'ts', code: 'const ok = true;' },
+      { type: 'interactive', mode: 'artifact', title: 'Interactive demo', html: '<html><body><button>Run</button><script>window.ready=true</script></body></html>', snapshotHtml: '<button>Run</button>', text: 'Run demo', warnings: ['External script removed.'] },
     ],
   }],
 };
 
 describe('document renderers', () => {
-  it('creates a standalone HTML document with message styling and MathML', async () => {
+  it('creates a standalone HTML document with message styling, MathML and sandboxed interactive content', async () => {
     const html = await renderStandaloneHtml(sample);
     expect(html).toContain('<!doctype html>');
     expect(html).toContain('Rich output');
     expect(html).toContain('const ok = true;');
     expect(html).toContain('.message.assistant');
     expect(html).toContain('<math');
+    expect(html).toContain('sandbox="allow-scripts"');
+    expect(html).toContain('Content-Security-Policy');
+    expect(html).toContain('interactive-print');
+    expect(html).toContain('window.ready=true');
+    expect(html).toContain('Interactive source warning.');
   });
 
   it('creates a DOCX blob with editable document content', async () => {
@@ -45,6 +51,8 @@ describe('document renderers', () => {
     const rtf = renderRtf(localized);
     expect(rtf.startsWith('{\\rtf1')).toBe(true);
     expect(rtf).toContain('\\u');
+    expect(rtf).toContain('Interactive demo');
+    expect(rtf).toContain('External script removed.');
     expect(rtf.endsWith('}')).toBe(true);
     expect(rtf).not.toContain('\\pict');
   });

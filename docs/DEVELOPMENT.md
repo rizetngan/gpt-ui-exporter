@@ -50,9 +50,9 @@ src/
     popup/              Toolbar popup and capture action
     preview/            Conversation preview and export UI
   lib/
-    capture/            DOM adapters, virtual scrolling and parsing
-    document/           Shared semantic document model and message selection
-    export/             HTML, DOCX and RTF serializers
+    capture/            DOM adapters, virtual scrolling, iframe capture and asset archiving
+    document/           Shared document model, message selection and sandbox policies
+    export/             Interactive HTML, DOCX, PDF print and RTF serializers
     storage/            Extension-local IndexedDB
   styles/               Shared styles
 tests/                  Parser, capture and export regression tests
@@ -76,6 +76,6 @@ The current layout also uses a virtualized transcript and a dedicated scroll hos
 3. Run `npm run check`.
 4. Run `npm run zip`.
 5. Commit and push the changes.
-6. Push a version tag such as `v0.1.1`; the GitHub Release workflow builds and attaches the Chrome ZIP.
+6. Push a version tag such as `v0.2.0`; the GitHub Release workflow builds and attaches the Chrome ZIP.
 
-See [Architecture](ARCHITECTURE.md) and [Validation](VALIDATION.md) for implementation and acceptance details.
+See [Architecture](ARCHITECTURE.md), [Interactive Archive](INTERACTIVE-ARCHIVE.md) and [Validation](VALIDATION.md) for implementation and acceptance details.

@@ -77,9 +77,24 @@ export interface RuleBlock {
   type: 'rule';
 }
 
+export interface InteractiveBlock {
+  type: 'interactive';
+  mode: 'artifact' | 'native' | 'snapshot';
+  title: string;
+  /** Original artifact source. It is only rendered inside an opaque-origin sandboxed iframe. */
+  html: string;
+  /** Sanitized visual fallback used by print and non-interactive document formats. */
+  snapshotHtml: string;
+  text: string;
+  width?: number;
+  height?: number;
+  baseUrl?: string;
+  warnings?: string[];
+}
+
 export type BlockNode =
   | ParagraphBlock | HeadingBlock | ListBlock | CodeBlock | QuoteBlock
-  | TableBlock | ImageBlock | MathBlock | SvgBlock | RuleBlock;
+  | TableBlock | ImageBlock | MathBlock | SvgBlock | RuleBlock | InteractiveBlock;
 
 export interface ChatMessage {
   id: string;
@@ -90,7 +105,7 @@ export interface ChatMessage {
 }
 
 export interface ConversationDocument {
-  schemaVersion: 1;
+  schemaVersion: 2;
   id: string;
   title: string;
   sourceUrl: string;
@@ -99,6 +114,7 @@ export interface ConversationDocument {
   messages: ChatMessage[];
   warnings: string[];
   imagesCaptured?: boolean;
+  interactiveCaptured?: boolean;
 }
 
 export interface CaptureProgress {

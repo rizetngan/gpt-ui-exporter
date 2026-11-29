@@ -1,4 +1,5 @@
 import type { BlockNode, ConversationDocument, ImageInline, InlineNode } from '../document/types';
+import { plainTextFromBlocks } from '../document/normalize';
 
 function escapeRtf(value: string): string {
   let output = '';
@@ -75,6 +76,7 @@ function blockRtf(block: BlockNode): string {
     case 'image': return '\\pard\\qc ' + pictureRtf(block) + '\\par\n';
     case 'math': return '\\pard\\qc\\i ' + escapeRtf(block.tex) + '\\i0\\par\n';
     case 'svg': return '\\pard\\i [Diagram]\\i0\\par\n';
+    case 'interactive': return '\\pard\\sb120\\sa120\\i ' + escapeRtf(plainTextFromBlocks([block])) + '\\i0\\par\n';
     case 'rule': return '\\pard\\brdrb\\brdrs\\brdrw10\\par\n';
   }
 }

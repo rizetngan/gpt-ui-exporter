@@ -23,6 +23,7 @@ export default function App() {
   const [tab, setTab] = useState<ActiveTab>();
   const [busy, setBusy] = useState(false);
   const [includeImages, setIncludeImages] = useState(true);
+  const [includeInteractive, setIncludeInteractive] = useState(true);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<CaptureProgress>();
   const isChat = Boolean(tab?.url && /^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(tab.url));
@@ -42,7 +43,7 @@ export default function App() {
     setError('');
     setProgress({ phase: 'waiting', found: 0, scanned: 0, detail: '正在连接当前会话' });
     try {
-      const response = await chrome.tabs.sendMessage(tab.id, { type: 'GPT_UI_CAPTURE', includeImages }) as
+      const response = await chrome.tabs.sendMessage(tab.id, { type: 'GPT_UI_CAPTURE', includeImages, includeInteractive }) as
         | { ok: true; document: ConversationDocument }
         | { ok: false; error: string };
       if (!response?.ok) throw new Error(response?.error || '采集失败，请刷新 ChatGPT 页面后重试。');
@@ -97,6 +98,7 @@ export default function App() {
           </>
         )}
         <label className="image-option"><input type="checkbox" checked={includeImages} disabled={busy} onChange={event => setIncludeImages(event.target.checked)} /> <span>{'\u4fdd\u5b58\u56fe\u7247'}</span></label>
+        <label className="image-option"><input type="checkbox" checked={includeInteractive} disabled={busy} onChange={event => setIncludeInteractive(event.target.checked)} /> <span>保留交互内容</span></label>
         <button className="primary-button" onClick={capture} disabled={!isChat || busy}>
           {busy ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
           {busy ? '正在采集对话…' : '预览并导出'}

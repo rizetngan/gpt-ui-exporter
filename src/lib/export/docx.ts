@@ -99,6 +99,7 @@ function blockParagraph(block: BlockNode): Paragraph[] {
     case 'image': return [new Paragraph({ children: [picture(block)], spacing: { after: 140 } })];
     case 'math': return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: block.tex, italics: true })], spacing: { before: 120, after: 120 } })];
     case 'svg': return [paragraph('[Diagram]')];
+    case 'interactive': return [paragraph(plainTextFromBlocks([block]))];
     case 'rule': return [new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'D9D9D9' } } })];
   }
 }

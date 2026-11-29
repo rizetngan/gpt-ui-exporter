@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Interactive Archive
+
+- Add a default-on option to preserve interactive content when capturing a conversation.
+- Capture accessible iframe srcdoc/same-origin app source and native response widgets such as details, tabs and form controls.
+- Inline trusted OpenAI-hosted and Blob-backed scripts, styles and image assets within bounded size limits.
+- Render supported interactive HTML in an opaque-origin sandbox with a restrictive CSP; provide a static print snapshot and readable DOCX/RTF fallbacks.
+- Exclude account-level ChatGPT actions and inaccessible cross-origin runtime state.
+- Add DOMPurify-based static snapshot sanitization and interactive archive regression tests.
+
 ## 0.1.3 — Image-inclusive export
 
 - Archive available conversation images locally, including generated image cards exposed in ChatGPT responses.

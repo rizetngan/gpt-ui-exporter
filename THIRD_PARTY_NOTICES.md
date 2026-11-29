@@ -5,6 +5,7 @@ The following runtime dependencies are used by the extension. Their upstream lic
 | Dependency | Declared version | License | Upstream |
 | --- | --- | --- | --- |
 | docx | ^9.16.1 | MIT | https://github.com/dolanmiu/docx |
+| dompurify | ^3.5.0 | MPL-2.0 OR Apache-2.0 | https://github.com/cure53/DOMPurify |
 | katex | ^0.19.1 | MIT | https://github.com/KaTeX/KaTeX |
 | lucide-react | ^1.83.0 | ISC | https://github.com/lucide-icons/lucide |
 | react | ^19.3.1 | MIT | https://github.com/facebook/react |

@@ -50,9 +50,9 @@ src/
     popup/              工具栏弹窗与采集操作
     preview/            对话预览与导出界面
   lib/
-    capture/            DOM 适配、虚拟滚动与解析
-    document/           统一语义文档模型与消息选择
-    export/             HTML、DOCX、RTF 导出
+    capture/            DOM 适配、虚拟滚动、iframe 采集与资源归档
+    document/           统一文档模型、消息选择与沙箱策略
+    export/             交互式 HTML、DOCX、PDF 打印与 RTF 导出
     storage/            扩展本地 IndexedDB
   styles/               公共样式
 tests/                  解析、采集与导出回归测试
@@ -76,6 +76,6 @@ scripts/                示例生成与安装脚本
 3. 执行 `npm run check`。
 4. 执行 `npm run zip`。
 5. 提交并推送代码。
-6. 推送版本标签，例如 `v0.1.1`；GitHub Release 工作流会构建并附加 Chrome ZIP。
+6. 推送版本标签，例如 `v0.2.0`；GitHub Release 工作流会构建并附加 Chrome ZIP。
 
-更多实现细节见 [技术架构](ARCHITECTURE.md) 和 [验收说明](VALIDATION.md)。
+更多实现细节见 [技术架构](ARCHITECTURE.md)、[交互式档案](INTERACTIVE-ARCHIVE.md) 和 [验收说明](VALIDATION.md)。

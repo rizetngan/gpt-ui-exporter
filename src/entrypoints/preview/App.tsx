@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ElementType } from 'react';
 import { ArrowLeft, Check, Code2, Download, FileText, LoaderCircle, Moon, Sun } from 'lucide-react';
-import type { BlockNode, ConversationDocument, InlineNode } from '../../lib/document/types';
+import type { BlockNode, ConversationDocument, InlineNode, InteractiveBlock } from '../../lib/document/types';
+import { createSandboxHtml } from '../../lib/document/interactive';
 import { withoutImages } from '../../lib/document/images';
 import { prepareRtfImages } from '../../lib/capture/image-assets';
 import { countWords } from '../../lib/document/normalize';
@@ -78,6 +79,30 @@ function MathView({ tex, display = false }: { tex: string; display?: boolean }) 
   return <Tag className={display ? 'math-block' : 'math-inline'} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
+function InteractiveView({ block }: { block: InteractiveBlock }) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(Math.min(960, Math.max(300, block.height || 480)));
+  const liveHtml = useMemo(() => createSandboxHtml(block), [block]);
+  const snapshotHtml = useMemo(() => createSandboxHtml({ ...block, mode: 'snapshot', html: block.snapshotHtml }), [block]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frameRef.current?.contentWindow || event.data?.type !== 'GPT_UI_ARCHIVE_RESIZE') return;
+      const next = Number(event.data.height);
+      if (Number.isFinite(next)) setHeight(Math.max(260, Math.min(1600, next)));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  const kind = block.mode === 'artifact' ? 'GPT 应用' : block.mode === 'native' ? '交互组件' : '静态嵌入';
+  return <section className="interactive-archive">
+    <div className="interactive-heading"><span>INTERACTIVE</span><strong>{block.title}</strong><small>{kind}</small></div>
+    {block.warnings?.length ? <div className="interactive-warning">{block.warnings.join(' ')}</div> : null}
+    <iframe ref={frameRef} className="interactive-live" title={block.title} sandbox="allow-scripts" referrerPolicy="no-referrer" loading="lazy" style={{ height }} srcDoc={liveHtml} />
+    <iframe className="interactive-print" title={block.title} sandbox="" referrerPolicy="no-referrer" style={{ height }} srcDoc={snapshotHtml} />
+  </section>;
+}
 function InlineContent({ nodes }: { nodes: InlineNode[] }) {
   return <>{nodes.map((node, index) => {
     if (node.type === 'text') {
@@ -136,6 +161,7 @@ function BlockContent({ blocks }: { blocks: BlockNode[] }) {
       }
       case 'math': return <MathView key={index} tex={block.tex} display={block.display} />;
       case 'svg': return <div className="diagram" key={index} dangerouslySetInnerHTML={{ __html: block.markup }} />;
+      case 'interactive': return <InteractiveView key={index} block={block} />;
       case 'rule': return <hr key={index} />;
     }
   })}</>;
