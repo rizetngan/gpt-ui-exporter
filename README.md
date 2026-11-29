@@ -22,6 +22,7 @@ GPT UI Exporter rebuilds a conversation as a readable document instead of flatte
 
 - **GPT-style conversation layout** — keeps user and assistant turns distinct, with clear message hierarchy and a dedicated reading preview.
 - **Rich content** — preserves headings, paragraphs, emphasis, lists, quotes, tables, code, links, MathML and sanitized inline SVG when these are exposed in the page.
+- **Interactive HTML archives** — preserves readable embedded apps and supported native response widgets in isolated, sandboxed frames. Buttons, tabs, disclosure panels and supported app interactions can remain usable in standalone HTML.
 - **Graphics inside the conversation** — keeps eligible diagrams and inline SVG in HTML, and embeds available GPT-generated and other conversation images for offline HTML, DOCX, PDF and RTF exports.
 - **Choose exactly what to keep** — select individual messages, select all, keep only GPT replies, or invert the selection.
 - **Local-first** — captures stay in the browser extension's local database. No separate account or API key is required.
@@ -42,6 +43,8 @@ Use individual checkboxes or the batch actions: **Select all**, **GPT replies on
 
 **Save images** is on by default. Turn it off before capture to skip image downloads, or switch **Include images** off in the preview for a text-only export. SVG diagrams remain intact.
 
+**Preserve interactive content** is also on by default. Turn it off before capture when you only want the static conversation. Interactive HTML is the fidelity-first format; DOCX, PDF and RTF use static fallbacks.
+
 ![Image inclusion and selective export — browser test with sample content](docs/images/image-export-preview.png)
 
 ### 3. Export the visual conversation
@@ -54,10 +57,10 @@ HTML is the fidelity-first output, with a standalone page and embedded styles. I
 
 | Format | Best for | Output characteristics |
 | --- | --- | --- |
-| **HTML** | Reading, archiving and sharing | Fidelity-first standalone page with embedded styles and MathML; preserves supported inline SVG, embedded images and rich content |
-| **DOCX** | Further editing and reporting | Editable Word document with semantic headings, paragraphs, lists, tables, embedded images and other supported structures; not a pixel-identical page copy |
-| **PDF** | Fixed-layout sharing and printing | Chrome's native print workflow; choose **Save as PDF** |
-| **RTF** | Compatibility with common word processors | Unicode text, common emphasis, code, basic tables and embedded PNG/JPEG pictures |
+| **HTML** | Reading, archiving and sharing | Fidelity-first standalone page with embedded styles, MathML, embedded images and supported sandboxed interactive content |
+| **DOCX** | Further editing and reporting | Editable Word document with semantic headings, paragraphs, lists, tables and embedded images; interactive widgets become readable static fallbacks |
+| **PDF** | Fixed-layout sharing and printing | Chrome's native print workflow; choose **Save as PDF**. Interactive widgets print their static snapshot |
+| **RTF** | Compatibility with common word processors | Unicode text, common emphasis, code, basic tables and embedded PNG/JPEG pictures; interactive widgets become readable text fallbacks |
 
 ## Workflow
 
@@ -147,6 +150,7 @@ See the [full installation guide](docs/INSTALL.md) for manual setup, updates and
 ## Privacy and data
 
 - The extension reads the active ChatGPT tab only after the user starts a capture.
+- Archived interactive content runs in an opaque-origin sandbox; it cannot access the parent ChatGPT page or extension APIs. External resource loads, connection APIs, nested frames and form submissions are blocked.
 - No separate backend, external AI API or conversation upload is used.
 - Captures are stored in extension-local IndexedDB.
 - Uses Chrome's downloads manager only after an explicit export action; it does not read existing download history.
@@ -156,7 +160,10 @@ See the [full installation guide](docs/INSTALL.md) for manual setup, updates and
 
 - Supported ChatGPT pages: `chatgpt.com` and `chat.openai.com`.
 - Captures the selected conversation branch and content exposed in the page.
-- Interactive cards are represented by the static content available in the DOM; hidden runtime state is not serialized.
+- Embedded apps are interactive when their source is exposed through iframe srcdoc or a readable same-origin frame. Native disclosure panels, basic tabs and form controls are supported.
+- Third-party executable dependencies, authenticated backend state and inaccessible cross-origin iframe internals are not restored. These cases keep a static snapshot/placeholder and may show a warning.
+- ChatGPT account-level actions such as like/dislike, regenerate, edit and share are intentionally excluded.
+- HTML is the only format that preserves supported interaction. PDF uses a static print snapshot; DOCX and RTF use readable fallbacks.
 - Very long conversations have a scan-step limit. The preview reports when that limit is reached.
 - HTML is the fidelity-first format. DOCX and RTF prioritize editable semantic structure rather than pixel-perfect web styling; RTF embeds supported PNG/JPEG pictures.
 
@@ -165,6 +172,7 @@ See the [full installation guide](docs/INSTALL.md) for manual setup, updates and
 - [Installation guide](docs/INSTALL.md)
 - [Development and build](docs/DEVELOPMENT.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Interactive Archive](docs/INTERACTIVE-ARCHIVE.md)
 - [Validation](docs/VALIDATION.md)
 - [FAQ](docs/FAQ.md)
 - [Changelog](CHANGELOG.md)

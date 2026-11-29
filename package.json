@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "docx": "^9.16.1",
+    "dompurify": "^3.5.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.83.0",
     "react": "^19.3.1",

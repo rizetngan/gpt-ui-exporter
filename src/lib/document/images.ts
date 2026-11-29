@@ -1,4 +1,5 @@
 import type { BlockNode, ChatMessage, InlineNode } from './types';
+import { stripImagesFromHtml } from './interactive';
 
 export type ImageNode = Extract<InlineNode, { type: 'image' }>;
 
@@ -39,8 +40,19 @@ export function mapImages(blocks: BlockNode[], transform: (image: ImageNode) => 
   });
 }
 
+function stripInteractiveImages(blocks: BlockNode[]): BlockNode[] {
+  return blocks.map((block): BlockNode => {
+    if (block.type === 'interactive') {
+      return { ...block, html: stripImagesFromHtml(block.html), snapshotHtml: stripImagesFromHtml(block.snapshotHtml) };
+    }
+    if (block.type === 'quote') return { ...block, children: stripInteractiveImages(block.children) };
+    if (block.type === 'list') return { ...block, items: block.items.map(stripInteractiveImages) };
+    return block;
+  });
+}
+
 export function withoutImages(message: ChatMessage): ChatMessage {
-  return { ...message, blocks: mapImages(message.blocks, () => undefined) };
+  return { ...message, blocks: stripInteractiveImages(mapImages(message.blocks, () => undefined)) };
 }
 
 export function imageNodes(blocks: BlockNode[]): ImageNode[] {

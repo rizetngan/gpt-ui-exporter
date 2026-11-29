@@ -2,7 +2,7 @@ import type { ConversationDocument } from '../document/types';
 
 const DB_NAME = 'gpt-ui-exporter';
 const STORE = 'documents';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -34,7 +34,10 @@ export async function getDocument(id: string): Promise<ConversationDocument | un
   const db = await openDatabase();
   const result = await new Promise<ConversationDocument | undefined>((resolve, reject) => {
     const request = db.transaction(STORE, 'readonly').objectStore(STORE).get(id);
-    request.onsuccess = () => resolve(request.result as ConversationDocument | undefined);
+    request.onsuccess = () => {
+      const stored = request.result as (ConversationDocument & { schemaVersion?: number }) | undefined;
+      resolve(stored ? { ...stored, schemaVersion: 2, interactiveCaptured: stored.interactiveCaptured ?? false } : undefined);
+    };
     request.onerror = () => reject(request.error ?? new Error('Could not read document.'));
   });
   db.close();

@@ -3,7 +3,7 @@ import type { BlockNode, ConversationDocument, InlineNode } from './types';
 export function plainTextFromInline(nodes: InlineNode[]): string {
   return nodes.map((node) => {
     if (node.type === 'text') return node.text;
-    if (node.type === 'image') return node.alt ? `[Image: ${node.alt}]` : '[Image]';
+    if (node.type === 'image') return node.alt ? '[Image: ' + node.alt + ']' : '[Image]';
     if (node.type === 'math') return node.tex;
     return plainTextFromInline(node.children);
   }).join('');
@@ -20,9 +20,11 @@ export function plainTextFromBlocks(blocks: BlockNode[]): string {
       case 'math':
         return block.tex;
       case 'image':
-        return block.alt ? `[Image: ${block.alt}]` : '[Image]';
+        return block.alt ? '[Image: ' + block.alt + ']' : '[Image]';
       case 'svg':
         return '[Diagram]';
+      case 'interactive':
+        return '[Interactive: ' + (block.title || 'content') + '] ' + (block.text || '') + ' ' + (block.warnings || []).join(' ');
       case 'rule':
         return '';
       case 'quote':

@@ -6,7 +6,7 @@ import { renderRtf } from '../src/lib/export/rtf';
 import { readFileSync } from 'node:fs';
 
 const document: ConversationDocument = {
-  schemaVersion: 1, id: 'selection', title: 'Selection', sourceUrl: 'https://chatgpt.com/c/selection',
+  schemaVersion: 2, id: 'selection', title: 'Selection', sourceUrl: 'https://chatgpt.com/c/selection',
   capturedAt: '2026-11-28T00:00:00.000Z', theme: 'light', warnings: [],
   messages: (['user', 'assistant', 'user', 'assistant'] as const).map((role, index) => ({
     id: String(index), role, blocks: [{ type: 'paragraph', children: [{ type: 'text', text: 'message-token-' + index }] }],

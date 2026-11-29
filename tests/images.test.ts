@@ -18,7 +18,7 @@ const message: ChatMessage = { role: 'assistant', id: 'image', blocks: [
   {type:'table',rows:[[[image]]]},
   {type:'svg',markup:'<svg></svg>'},
 ] };
-const sample: ConversationDocument = { schemaVersion:1,id:'images',title:'Images',sourceUrl:'https://chatgpt.com/c/images',capturedAt:'2026-11-29T00:00:00Z',theme:'light',warnings:[],messages:[message] };
+const sample: ConversationDocument = { schemaVersion:2,id:'images',title:'Images',sourceUrl:'https://chatgpt.com/c/images',capturedAt:'2026-11-29T00:00:00Z',theme:'light',warnings:[],messages:[message] };
 
 async function readZip(blob: Blob) {
   const bytes = await new Promise<ArrayBuffer>((resolve,reject) => {

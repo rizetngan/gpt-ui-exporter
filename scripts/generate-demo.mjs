@@ -1,6 +1,9 @@
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { renderStandaloneHtml } from '../src/lib/export/html.ts';
+import { JSDOM } from 'jsdom';
+const dom = new JSDOM('<!doctype html><html><body></body></html>');
+Object.assign(globalThis, { window: dom.window, document: dom.window.document, DOMParser: dom.window.DOMParser });
+const { renderStandaloneHtml } = await import('../src/lib/export/html.ts');
 
 const chartSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" role="img" aria-label="Weekly activity chart">
   <rect width="720" height="260" rx="18" fill="#f7f8fa"/>
@@ -11,15 +14,24 @@ const chartSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" 
   <g fill="#7c8492" font-family="Arial,sans-serif" font-size="13"><text x="124" y="222" text-anchor="middle">Mon</text><text x="212" y="222" text-anchor="middle">Tue</text><text x="300" y="222" text-anchor="middle">Wed</text><text x="388" y="222" text-anchor="middle">Thu</text><text x="476" y="222" text-anchor="middle">Fri</text><text x="564" y="222" text-anchor="middle">Sat</text></g>
 </svg>`;
 const imageData = 'data:image/svg+xml,' + encodeURIComponent(chartSvg);
+const interactiveDemoHtml = [
+  '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;padding:22px;font:14px/1.5 Inter,Arial,sans-serif;color:#243247;background:#f7f9fc}.card{max-width:460px;margin:auto;padding:22px;border:1px solid #dfe6ef;border-radius:16px;background:#fff;box-shadow:0 8px 28px #1b365d12}.value{display:block;font-size:42px;font-weight:700;margin:12px 0 18px;color:#276c58}button{border:0;border-radius:9px;padding:10px 16px;background:#276c58;color:white;font-weight:600;cursor:pointer}button:active{transform:translateY(1px)}</style></head><body>',
+  '<main class="card"><strong>Interactive counter</strong><p>Click the button to change the state.</p><output id="value" class="value">0</output><button id="add" type="button">Add one</button></main>',
+  '<script>let count=0;const value=document.getElementById("value");document.getElementById("add").addEventListener("click",()=>{value.textContent=String(++count)});</script>',
+  '</body></html>',
+].join('');
+const interactiveDemoSnapshot = '<section><strong>Interactive counter</strong><p>Current value: 0</p><button type="button">Add one</button></section>';
+
 
 const document = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'demo',
   title: 'A conversation, faithfully restored',
   sourceUrl: 'https://chatgpt.com/',
   capturedAt: '2026-11-29T09:00:00.000Z',
   theme: 'light',
   warnings: [],
+  interactiveCaptured: true,
   messages: [
     {
       id: 'u1',
@@ -51,6 +63,7 @@ const document = {
         { type: 'image', src: imageData, alt: 'Weekly activity trend' },
         { type: 'math', tex: String.raw`\sum_{i=1}^{n} w_i x_i = 1`, display: true },
         { type: 'code', language: 'ts', code: 'const exportFormats = [\'html\', \'docx\', \'pdf\', \'rtf\'];\nconst isLocalFirst = true;' },
+        { type: 'interactive', mode: 'artifact', title: 'Interactive counter', html: interactiveDemoHtml, snapshotHtml: interactiveDemoSnapshot, text: 'A small counter whose button updates the visible value.' },
       ],
     },
     {

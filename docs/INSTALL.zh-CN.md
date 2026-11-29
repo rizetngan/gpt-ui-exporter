@@ -53,6 +53,10 @@ irm https://raw.githubusercontent.com/rizetngan/gpt-ui-exporter/main/scripts/ins
 
 ## 更新
 
+扩展会在启动时及每六小时自动检查 GitHub 稳定版 Release。发现新版本时，工具栏会显示 NEW 标记，弹窗也会出现更新入口。点击后打开对应 Release 页面，由用户确认下载和替换。
+
+Chrome 的解压扩展不能直接覆盖或重载自身文件，因此更新仍需按下面的步骤完成。保持原安装目录不变，可以保留扩展身份和本地采集记录。
+
 ### 使用 Windows 安装脚本
 
 再次执行快速安装命令。脚本会将最新版本下载并解压到同一目录。

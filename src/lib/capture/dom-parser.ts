@@ -1,4 +1,5 @@
 import type { BlockNode, InlineNode, TextInline } from '../document/types';
+import { captureInteractiveFrame, captureNativeInteractiveElement, isNativeInteractiveElement } from './interactive';
 
 const SKIP = 'button, [role="button"], script, style, nav, textarea, input, [aria-hidden="true"], .sr-only, [data-testid*="action"], [data-testid*="toolbar"]';
 
@@ -108,12 +109,29 @@ function languageFrom(element: Element): string | undefined {
   return value || undefined;
 }
 
-function parseBlockNode(node: Node): BlockNode[] {
+function isControlledPanel(element: Element): boolean {
+  const parent = element.parentElement;
+  if (!parent) return false;
+  if (element.matches('[role="tabpanel"]') && parent.querySelector('[role="tablist"]')) return true;
+  if (!element.id) return false;
+  return Array.from(parent.querySelectorAll('[aria-expanded][aria-controls]'))
+    .some(trigger => trigger.getAttribute('aria-controls') === element.id);
+}
+
+function parseBlockNode(node: Node, includeInteractive: boolean): BlockNode[] {
   if (node.nodeType === Node.TEXT_NODE) {
     const value = (node.textContent ?? '').trim();
     return value ? [{ type: 'paragraph', children: [textNode(value)] }] : [];
   }
   if (!(node instanceof Element)) return [];
+  if (includeInteractive && isControlledPanel(node)) return [];
+
+  if (includeInteractive && node instanceof HTMLIFrameElement && !node.closest('[aria-hidden="true"], nav, .sr-only, [data-testid*="toolbar"], [data-testid*="action"]')) {
+    return [captureInteractiveFrame(node)];
+  }
+  if (includeInteractive && isNativeInteractiveElement(node)) {
+    return [captureNativeInteractiveElement(node)];
+  }
   if (node.matches(SKIP)) return buttonImages(node);
   const tag = node.tagName.toLowerCase();
 
@@ -130,10 +148,10 @@ function parseBlockNode(node: Node): BlockNode[] {
   if (/^h[1-6]$/.test(tag)) {
     return [{ type: 'heading', level: Number(tag[1]) as 1 | 2 | 3 | 4 | 5 | 6, children: parseInline(node) }];
   }
-  if (tag === 'blockquote') return [{ type: 'quote', children: parseBlocks(node) }];
+  if (tag === 'blockquote') return [{ type: 'quote', children: parseBlocks(node, includeInteractive) }];
   if (tag === 'ul' || tag === 'ol') {
     const items = Array.from(node.children).filter((child) => child.tagName.toLowerCase() === 'li')
-      .map((item) => parseBlocks(item));
+      .map((item) => parseBlocks(item, includeInteractive));
     return [{ type: 'list', ordered: tag === 'ol', items }];
   }
   if (tag === 'table') {
@@ -143,33 +161,38 @@ function parseBlockNode(node: Node): BlockNode[] {
     );
     return rows.length ? [{ type: 'table', rows }] : [];
   }
-  if (tag === 'figure') return parseBlocks(node);
+  if (tag === 'figure') return parseBlocks(node, includeInteractive);
 
   const hasBlockChildren = Array.from(node.children).some((child) =>
-    /^(P|DIV|SECTION|ARTICLE|H[1-6]|UL|OL|PRE|BLOCKQUOTE|TABLE|HR|FIGURE|SVG)$/.test(child.tagName)
+    /^(P|DIV|SECTION|ARTICLE|H[1-6]|UL|OL|PRE|BLOCKQUOTE|TABLE|HR|FIGURE|SVG|IFRAME|DETAILS|FORM|FIELDSET)$/.test(child.tagName)
     || child.matches('.katex-display, [data-testid*="math"]')
-  );
-  if (hasBlockChildren) return parseBlocks(node);
+  ) || (includeInteractive && Boolean(node.querySelector('iframe, details, form, fieldset, [data-interactive="true"], [data-testid*="interactive"], [data-testid*="artifact"], [role="tablist"], [aria-expanded][aria-controls], input:not([type="hidden"]), select, textarea')));
+  if (hasBlockChildren) return parseBlocks(node, includeInteractive);
   const children = parseInline(node);
   return children.length ? [{ type: 'paragraph', children }] : [];
 }
 
-export function parseBlocks(root: Element): BlockNode[] {
-  return Array.from(root.childNodes).flatMap((node) => parseBlockNode(node));
+export function parseBlocks(root: Element, includeInteractive = true): BlockNode[] {
+  return Array.from(root.childNodes).flatMap((node) => parseBlockNode(node, includeInteractive));
 }
 
-export function parseMessageContent(message: Element): BlockNode[] {
+export function parseMessageContent(message: Element, includeInteractive = true): BlockNode[] {
   const content = message.querySelector(
     '[data-markdown-text-style="assistant-message"], [data-markdown-text-tone="user-message"]',
   ) ?? message.querySelector(
     '.markdown, [data-testid="message-content"], [class*="message-content"], .whitespace-pre-wrap',
   ) ?? message;
-  if (content === message) return parseBlocks(content);
-  // Preserve image cards that are siblings of the Markdown response, in DOM order.
+  if (content === message) return parseBlocks(content, includeInteractive);
+
+  // Keep generated interactive embeds and image cards that are siblings of Markdown, in DOM order.
   function walk(root: Element): BlockNode[] {
     return Array.from(root.children).flatMap((node): BlockNode[] => {
-      if (node === content || node.matches('[data-markdown-text-style="assistant-message"], [data-markdown-text-tone="user-message"]')) return parseBlocks(node);
+      if (node === content || node.matches('[data-markdown-text-style="assistant-message"], [data-markdown-text-tone="user-message"]')) {
+        return parseBlocks(node, includeInteractive);
+      }
       if (node.contains(content)) return walk(node);
+      if (includeInteractive && node instanceof HTMLIFrameElement && !node.closest('[aria-hidden="true"], nav, .sr-only, [data-testid*="toolbar"], [data-testid*="action"]')) return [captureInteractiveFrame(node)];
+      if (includeInteractive && isNativeInteractiveElement(node)) return [captureNativeInteractiveElement(node)];
       if (node.matches(SKIP)) return buttonImages(node);
       if (node.matches('img')) { const image = parseImage(node as HTMLImageElement); return image ? [image] : []; }
       return walk(node);
