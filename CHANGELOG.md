@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3 — Image-inclusive export
+
+- Archive available conversation images locally, including generated image cards exposed in ChatGPT responses.
+- Default to Save images on; allow capture without downloading pictures and preview-time inclusion toggling.
+- Embed image bytes in standalone HTML, DOCX, PDF print output and RTF (native PNG/JPEG picture groups).
+- Preserve selective message export and inline SVG diagrams.
+- Report unavailable images and restrict privileged image retrieval to ChatGPT/OpenAI image hosts.
+- Add automated image/RTF tests, isolated Chromium multi-format export acceptance and bilingual documentation.
+
 ## 0.1.2 — Selective message export
 
 - Rework the bilingual project README around the product's core value: exporting GPT-style conversation UI and rich graphical content, not only plain text.

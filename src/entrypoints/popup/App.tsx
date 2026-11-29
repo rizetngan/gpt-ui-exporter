@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, FileText, LoaderCircle, MessageSquareText, ShieldCheck, Sparkles } from 'lucide-react';
 import type { ConversationDocument, CaptureProgress } from '../../lib/document/types';
+import { completeImageArchive } from '../../lib/capture/image-assets';
 import { saveDocument } from '../../lib/storage/database';
 
 type ActiveTab = chrome.tabs.Tab | undefined;
@@ -8,6 +9,7 @@ type ActiveTab = chrome.tabs.Tab | undefined;
 export default function App() {
   const [tab, setTab] = useState<ActiveTab>();
   const [busy, setBusy] = useState(false);
+  const [includeImages, setIncludeImages] = useState(true);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<CaptureProgress>();
   const isChat = Boolean(tab?.url && /^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(tab.url));
@@ -27,11 +29,17 @@ export default function App() {
     setError('');
     setProgress({ phase: 'waiting', found: 0, scanned: 0, detail: '正在连接当前会话' });
     try {
-      const response = await chrome.tabs.sendMessage(tab.id, { type: 'GPT_UI_CAPTURE' }) as
+      const response = await chrome.tabs.sendMessage(tab.id, { type: 'GPT_UI_CAPTURE', includeImages }) as
         | { ok: true; document: ConversationDocument }
         | { ok: false; error: string };
       if (!response?.ok) throw new Error(response?.error || '采集失败，请刷新 ChatGPT 页面后重试。');
       const document = response.document;
+      if (includeImages) {
+        setProgress({ phase: 'scanning', found: document.messages.length, scanned: document.messages.length, detail: '\u6b63\u5728\u4fdd\u5b58\u56fe\u7247' });
+        const archive = await completeImageArchive(document.messages);
+        document.messages = archive.messages;
+        if (archive.failures) document.warnings.push(`${archive.failures} \u5f20\u56fe\u7247\u672a\u80fd\u4fdd\u5b58\uff0c\u5df2\u5728\u9884\u89c8\u4e2d\u6807\u8bb0\u3002`);
+      }
       document.id = `${document.id}-${Date.now()}`;
       await saveDocument(document);
       await chrome.tabs.create({
@@ -53,7 +61,7 @@ export default function App() {
       <header className="brand">
         <div className="brand-mark"><MessageSquareText size={18} strokeWidth={2.2} /></div>
         <div><strong>GPT UI Exporter</strong><span>Conversation archive</span></div>
-        <span className="version">0.1.2</span>
+        <span className="version">{chrome.runtime.getManifest().version}</span>
       </header>
 
       <section className="capture-card">
@@ -69,6 +77,7 @@ export default function App() {
             <p className="capture-subtitle">在 chatgpt.com 中打开要保存的聊天记录，再点击扩展图标。</p>
           </>
         )}
+        <label className="image-option"><input type="checkbox" checked={includeImages} disabled={busy} onChange={event => setIncludeImages(event.target.checked)} /> <span>{'\u4fdd\u5b58\u56fe\u7247'}</span></label>
         <button className="primary-button" onClick={capture} disabled={!isChat || busy}>
           {busy ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
           {busy ? '正在采集对话…' : '预览并导出'}

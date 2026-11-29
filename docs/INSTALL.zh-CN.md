@@ -80,7 +80,7 @@ irm https://raw.githubusercontent.com/rizetngan/gpt-ui-exporter/main/scripts/ins
 | 弹窗提示需要打开 ChatGPT 对话 | 切换到 `chatgpt.com` 或 `chat.openai.com` 的对话页面 |
 | 点击采集后没有读取到消息 | 刷新 ChatGPT 页面，等待对话加载完成后重试 |
 | 更新后功能仍然没有变化 | 在 `chrome://extensions` 点击重新加载，再刷新 ChatGPT 页面 |
-| 导出图片无法显示 | 图片源地址可能已过期或需要登录；首版保留图片来源地址 |
+| 导出图片无法显示 | 检查保存图片及包含图片选项；图片地址过期、访问受限或体积超限时可能无法保存 |
 
 ## 卸载
 

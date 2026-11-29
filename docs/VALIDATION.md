@@ -10,7 +10,7 @@ npm test
 npm run build
 ```
 
-Latest local run: TypeScript check passed, 17 tests passed, and the production Chrome build completed successfully.
+Latest local run (v0.1.3): TypeScript check passed, 24 tests passed, and the production Chrome build and ZIP packaging completed successfully.
 
 ## Parser regression coverage
 
@@ -48,7 +48,7 @@ Latest local run: TypeScript check passed, 17 tests passed, and the production C
 | HTML | Opens as a standalone local document |
 | DOCX | Opens in Word and remains editable |
 | PDF | Print preview has no clipped main content |
-| RTF | Opens with Unicode text and common formatting intact |
+| RTF | Opens with Unicode text, common formatting and embedded PNG/JPEG picture data |
 | Message selection | Individual checkbox, select all, GPT replies only, and invert update the selected count |
 | Selective export | HTML, DOCX, PDF and RTF contain only selected messages |
 | Empty selection | All export actions are disabled |
@@ -63,10 +63,20 @@ Latest local run: TypeScript check passed, 17 tests passed, and the production C
 - Live selection acceptance: default all-selected state, assistant-only, invert, individual toggle, select all, and empty-selection export lock all passed in Chrome.
 - Selection screenshot: `docs/images/selection-preview.png`.
 
-## Known first-build boundaries
+## v0.1.3 image acceptance
+
+- 24 automated tests passed, including image capture, HTML embedding, DOCX media and text-only filtering.
+- Windows isolated Chromium, routed synthetic ChatGPT conversation and test PNG: default image toggle, capture disabled (no additional archive request), captured image bytes, preview off/on, assistant-only selection and disabled preview toggle after text-only capture all passed.
+- Actual HTML, DOCX and RTF downloads contained embedded image bytes when enabled and none when disabled. Actual PDF print output contained an image object only when enabled.
+- RTF picture groups use native \\pngblip / \\jpegblip payloads with explicit pixel and display dimensions; image payloads were decoded and checked against the PNG signature.
+- GIF browser acceptance: the standalone HTML retains the original GIF data URL, while RTF converts it to PNG at export time and embeds the decoded PNG bytes.
+- Screenshot: `docs/images/image-export-preview.png` (synthetic sample conversation, actual extension UI).
+- Authenticated live ChatGPT-generated image variants have not yet been verified in this build.
+
+## Known boundaries
 
 - The adapter depends on ChatGPT's rendered DOM and must be regression-tested after significant ChatGPT UI changes.
 - Very large conversations are bounded by a 420-step scan limit; the preview displays a warning when that limit is reached.
-- External and temporary image URLs are not embedded yet.
+- Images that cannot be fetched or exceed the archive size budget are marked unavailable; RTF embeds archived PNG/JPEG image bytes as native picture objects.
 - Complex interactive widgets are exported as static visible content.
 - PDF is a native print workflow: the user selects **Save as PDF** in Chrome's print dialog.

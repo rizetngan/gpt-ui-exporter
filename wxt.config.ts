@@ -19,7 +19,7 @@ export default defineConfig({
     version,
     icons,
     permissions: ['activeTab', 'downloads'],
-    host_permissions: ['https://chatgpt.com/*', 'https://chat.openai.com/*'],
+    host_permissions: ['https://chatgpt.com/*', 'https://chat.openai.com/*', 'https://*.oaiusercontent.com/*', 'https://*.oaistatic.com/*'],
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'self'; img-src 'self' data: blob: https:;",
     },

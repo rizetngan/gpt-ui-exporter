@@ -1,6 +1,6 @@
 import type { BlockNode, InlineNode, TextInline } from '../document/types';
 
-const SKIP = 'button, script, style, nav, textarea, input, [aria-hidden="true"], .sr-only, [data-testid*="action"], [data-testid*="toolbar"]';
+const SKIP = 'button, [role="button"], script, style, nav, textarea, input, [aria-hidden="true"], .sr-only, [data-testid*="action"], [data-testid*="toolbar"]';
 
 function textNode(text: string, marks: TextInline['marks'] = []): TextInline {
   return { type: 'text', text, ...(marks.length ? { marks } : {}) };
@@ -31,7 +31,7 @@ function safeHttpUrl(value: string): string | undefined {
 function safeImageUrl(value: string): string | undefined {
   try {
     const url = new URL(value, document.baseURI);
-    if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+    if (url.protocol === 'http:' || url.protocol === 'https:' || url.protocol === 'blob:') return url.href;
     if (url.protocol === 'data:' && /^data:image\//i.test(value)) return value;
     return undefined;
   } catch {
@@ -39,18 +39,35 @@ function safeImageUrl(value: string): string | undefined {
   }
 }
 
+function parseImage(node: HTMLImageElement): Extract<InlineNode, { type: 'image' }> | undefined {
+  const raw = node.currentSrc || node.getAttribute('src');
+  const src = raw ? safeImageUrl(raw) : undefined;
+  const width = node.naturalWidth || node.width || undefined;
+  const height = node.naturalHeight || node.height || undefined;
+  if (!src || (width && height && width <= 40 && height <= 40)) return undefined;
+  return { type: 'image', src, alt: node.alt || '', width, height };
+}
+
+function buttonImages(node: Element): Extract<InlineNode, { type: 'image' }>[] {
+  if (!node.matches('button, [role="button"]') || node.closest('[aria-hidden="true"], nav, [data-testid*="toolbar"], [data-testid*="action"]')) return [];
+  return Array.from(node.querySelectorAll('img')).flatMap(img => {
+    const image = parseImage(img);
+    return image && (image.width || 0) >= 100 && (image.height || 0) >= 100 ? [image] : [];
+  });
+}
+
 function parseInlineNode(node: Node, marks: TextInline['marks'] = []): InlineNode[] {
   if (node.nodeType === Node.TEXT_NODE) {
     const value = node.textContent ?? '';
     return value ? [textNode(value, marks)] : [];
   }
-  if (!(node instanceof Element) || node.matches(SKIP)) return [];
+  if (!(node instanceof Element)) return [];
+  if (node.matches(SKIP)) return buttonImages(node);
   const tag = node.tagName.toLowerCase();
 
   if (tag === 'img') {
-    const raw = (node as HTMLImageElement).currentSrc || node.getAttribute('src') || '';
-    const src = safeImageUrl(raw);
-    return src ? [{ type: 'image', src, alt: node.getAttribute('alt') || '' }] : [];
+    const image = parseImage(node as HTMLImageElement);
+    return image ? [image] : [];
   }
   if (isMath(node)) return [{ type: 'math', tex: mathSource(node) }];
   if (tag === 'a') {
@@ -96,7 +113,8 @@ function parseBlockNode(node: Node): BlockNode[] {
     const value = (node.textContent ?? '').trim();
     return value ? [{ type: 'paragraph', children: [textNode(value)] }] : [];
   }
-  if (!(node instanceof Element) || node.matches(SKIP)) return [];
+  if (!(node instanceof Element)) return [];
+  if (node.matches(SKIP)) return buttonImages(node);
   const tag = node.tagName.toLowerCase();
 
   if (tag === 'hr') return [{ type: 'rule' }];
@@ -106,9 +124,8 @@ function parseBlockNode(node: Node): BlockNode[] {
   if (isMath(node)) return [{ type: 'math', tex: mathSource(node), display: true }];
   if (tag === 'svg') return [{ type: 'svg', markup: safeSvg(node as SVGElement) }];
   if (tag === 'img') {
-    const raw = (node as HTMLImageElement).currentSrc || node.getAttribute('src') || '';
-    const src = safeImageUrl(raw);
-    return src ? [{ type: 'image', src, alt: node.getAttribute('alt') || '' }] : [];
+    const image = parseImage(node as HTMLImageElement);
+    return image ? [image] : [];
   }
   if (/^h[1-6]$/.test(tag)) {
     return [{ type: 'heading', level: Number(tag[1]) as 1 | 2 | 3 | 4 | 5 | 6, children: parseInline(node) }];
@@ -147,5 +164,16 @@ export function parseMessageContent(message: Element): BlockNode[] {
   ) ?? message.querySelector(
     '.markdown, [data-testid="message-content"], [class*="message-content"], .whitespace-pre-wrap',
   ) ?? message;
-  return parseBlocks(content);
+  if (content === message) return parseBlocks(content);
+  // Preserve image cards that are siblings of the Markdown response, in DOM order.
+  function walk(root: Element): BlockNode[] {
+    return Array.from(root.children).flatMap((node): BlockNode[] => {
+      if (node === content || node.matches('[data-markdown-text-style="assistant-message"], [data-markdown-text-tone="user-message"]')) return parseBlocks(node);
+      if (node.contains(content)) return walk(node);
+      if (node.matches(SKIP)) return buttonImages(node);
+      if (node.matches('img')) { const image = parseImage(node as HTMLImageElement); return image ? [image] : []; }
+      return walk(node);
+    });
+  }
+  return walk(message);
 }

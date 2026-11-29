@@ -80,7 +80,7 @@ Keep the extension folder in the same location after loading it unpacked. Moving
 | Popup says to open a ChatGPT conversation | Switch to a conversation on `chatgpt.com` or `chat.openai.com` |
 | Capture finds no messages | Refresh the ChatGPT tab, wait for the conversation to finish loading, then try again |
 | The extension was updated but still behaves the same | Click Reload on `chrome://extensions`, then refresh the ChatGPT tab |
-| Some images do not load in the export | The source may be temporary or require authentication; the first release keeps image source URLs |
+| Some images do not load in the export | Check the Save images and Include images options; expired, restricted or oversized images may not be archived |
 
 ## Uninstall
 

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ElementType } from 'react';
 import { ArrowLeft, Check, Code2, Download, FileText, LoaderCircle, Moon, Sun } from 'lucide-react';
 import type { BlockNode, ConversationDocument, InlineNode } from '../../lib/document/types';
+import { withoutImages } from '../../lib/document/images';
+import { prepareRtfImages } from '../../lib/capture/image-assets';
 import { countWords } from '../../lib/document/normalize';
 import { selectedDocument, selectMessages } from '../../lib/document/selection';
 import type { SelectionAction } from '../../lib/document/selection';
@@ -91,7 +93,7 @@ function InlineContent({ nodes }: { nodes: InlineNode[] }) {
     if (node.type === 'math') return <MathView key={index} tex={node.tex} />;
     if (node.type === 'image') {
       const src = safeImageUrl(node.src);
-      return src ? <img className="inline-image" key={index} src={src} alt={node.alt} loading="lazy" /> : null;
+      return src ? <img className="inline-image" key={index} src={src} alt={node.alt} /> : <span key={index} className="image-unavailable">[Image unavailable{node.alt ? ": " + node.alt : ""}]</span>;
     }
     const href = safeHttpUrl(node.href);
     return href
@@ -130,7 +132,7 @@ function BlockContent({ blocks }: { blocks: BlockNode[] }) {
       case 'table': return <div className="table-wrap" key={index}><table><tbody>{block.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}><InlineContent nodes={cell} /></td>)}</tr>)}</tbody></table></div>;
       case 'image': {
         const src = safeImageUrl(block.src);
-        return src ? <figure key={index}><img src={src} alt={block.alt} loading="lazy" />{block.alt && <figcaption>{block.alt}</figcaption>}</figure> : null;
+        return src ? <figure key={index}><img src={src} alt={block.alt} />{block.alt && <figcaption>{block.alt}</figcaption>}</figure> : <p key={index} className="image-unavailable">[Image unavailable{block.alt ? ": " + block.alt : ""}]</p>;
       }
       case 'math': return <MathView key={index} tex={block.tex} display={block.display} />;
       case 'svg': return <div className="diagram" key={index} dangerouslySetInnerHTML={{ __html: block.markup }} />;
@@ -146,6 +148,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState('');
+  const [includeImages, setIncludeImages] = useState(true);
   const [selection, setSelection] = useState<Set<number>>(() => new Set());
 
   useEffect(() => {
@@ -154,12 +157,14 @@ export default function App() {
       else {
         setDocumentData(value);
         setTheme(value.theme);
+        setIncludeImages(value.imagesCaptured !== false);
         setSelection(selectMessages(value, new Set(), 'all'));
       }
     }).catch(() => setError('读取本地预览失败。')).finally(() => setLoading(false));
   }, [id]);
 
-  const exportDocument = useMemo(() => documentData ? selectedDocument(documentData, selection) : undefined, [documentData, selection]);
+  const displayDocument = useMemo(() => documentData && !includeImages ? { ...documentData, messages: documentData.messages.map(withoutImages) } : documentData, [documentData, includeImages]);
+  const exportDocument = useMemo(() => displayDocument ? selectedDocument(displayDocument, selection) : undefined, [displayDocument, selection]);
   const selectedCount = exportDocument?.messages.length ?? 0;
   const words = useMemo(() => exportDocument ? countWords(exportDocument) : 0, [exportDocument]);
   const exportDisabled = Boolean(exporting) || selectedCount === 0;
@@ -180,7 +185,11 @@ export default function App() {
   async function exportAs(format: 'html' | 'docx' | 'pdf' | 'rtf') {
     if (!exportDocument || !selectedCount) return;
     if (format === 'pdf') {
-      window.print();
+      setExporting('pdf');
+      try {
+        await Promise.all(Array.from(window.document.querySelectorAll<HTMLImageElement>('.message:not(.is-excluded) img')).map(image => image.decode().catch(() => undefined)));
+        window.print();
+      } finally { setExporting(''); }
       return;
     }
     setExporting(format);
@@ -192,8 +201,10 @@ export default function App() {
       } else if (format === 'docx') {
         const { buildDocx } = await import('../../lib/export/docx');
         await downloadBlob(await buildDocx(exportDocument), `${name}.docx`);
-      } else {
-        await downloadBlob(new Blob([renderRtf(exportDocument)], { type: 'application/rtf;charset=utf-8' }), `${name}.rtf`);
+      } else if (format === 'rtf') {
+        const rtfMessages = await prepareRtfImages(exportDocument.messages);
+        const rtfDocument = { ...exportDocument, messages: rtfMessages };
+        await downloadBlob(new Blob([renderRtf(rtfDocument)], { type: 'application/rtf;charset=utf-8' }), `${name}.rtf`);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '导出失败，请重试。');
@@ -213,7 +224,7 @@ export default function App() {
         <div className="topbar-brand"><span className="brand-mark">G</span><strong>GPT UI Exporter</strong><span className="preview-label">PREVIEW</span></div>
         <div className="topbar-actions">
           <button className="theme-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="切换主题">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
-          <button className="export-button secondary" onClick={() => exportAs('rtf')} disabled={exportDisabled}><FileText size={15} /> RTF</button>
+          <button className="export-button secondary" onClick={() => exportAs('rtf')} disabled={exportDisabled} title={includeImages ? 'RTF 内嵌支持的图片' : undefined}><FileText size={15} /> RTF</button>
           <button className="export-button secondary" onClick={() => exportAs('docx')} disabled={exportDisabled}>{exporting === 'docx' ? <LoaderCircle className="spin" size={15} /> : <FileText size={15} />} DOCX</button>
           <button className="export-button secondary" onClick={() => exportAs('pdf')} disabled={exportDisabled}><FileText size={15} /> PDF</button>
           <button className="export-button primary" onClick={() => exportAs('html')} disabled={exportDisabled}>{exporting === 'html' ? <LoaderCircle className="spin" size={15} /> : <Download size={15} />} HTML</button>
@@ -233,6 +244,7 @@ export default function App() {
       <div className="selection-bar" role="group" aria-label="选择导出消息">
         <span className="selection-count" aria-live="polite">已选 <strong>{selectedCount}</strong><span className="selection-total"> / {documentData.messages.length}</span></span>
         <div className="selection-actions">
+          <label className="image-option" title={documentData.imagesCaptured === false ? "\u672c\u6b21\u672a\u91c7\u96c6\u56fe\u7247" : undefined}><input type="checkbox" checked={includeImages} disabled={documentData.imagesCaptured === false || Boolean(exporting)} onChange={event => setIncludeImages(event.target.checked)} /><span>{"\u5305\u542b\u56fe\u7247"}</span></label>
           <button type="button" onClick={() => applySelection('all')} disabled={selectedCount === documentData.messages.length}>全选</button>
           <button type="button" onClick={() => applySelection('assistant')}>仅 GPT 回复</button>
           <button type="button" onClick={() => applySelection('invert')}>反选</button>
@@ -240,7 +252,7 @@ export default function App() {
       </div>
 
       <section className="conversation">
-        {documentData.messages.map((message, index) => <article className={`message ${message.role}${selection.has(index) ? '' : ' is-excluded'}`} key={message.id + index}>
+        {(displayDocument ?? documentData).messages.map((message, index) => <article className={`message ${message.role}${selection.has(index) ? '' : ' is-excluded'}`} key={message.id + index}>
           <div className="message-role"><label className="message-selection"><input type="checkbox" checked={selection.has(index)} onChange={() => toggleMessage(index)} aria-label={`选择第 ${index + 1} 条${message.role === 'assistant' ? ' GPT 回复' : '用户消息'}`} /><span className={`role-mark ${message.role}`}>{message.role === 'user' ? 'U' : 'G'}</span><span>{message.role === 'user' ? 'You' : 'ChatGPT'}</span></label></div>
           <div className="message-content"><BlockContent blocks={message.blocks} /></div>
         </article>)}

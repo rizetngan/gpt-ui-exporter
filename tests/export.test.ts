@@ -46,5 +46,6 @@ describe('document renderers', () => {
     expect(rtf.startsWith('{\\rtf1')).toBe(true);
     expect(rtf).toContain('\\u');
     expect(rtf.endsWith('}')).toBe(true);
+    expect(rtf).not.toContain('\\pict');
   });
 });

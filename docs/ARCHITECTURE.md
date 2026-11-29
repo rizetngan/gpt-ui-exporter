@@ -38,7 +38,7 @@ Preview page
 | `lib/storage` | Persist captures in extension-local IndexedDB |
 | `lib/export/html.ts` | Render a standalone HTML reading document |
 | `lib/export/docx.ts` | Map semantic blocks into editable Word elements |
-| `lib/export/rtf.ts` | Serialize text, emphasis, code, lists and tables to RTF |
+| `lib/export/rtf.ts` | Serialize rich text, lists, tables and embedded PNG/JPEG picture groups to RTF |
 | `entrypoints/preview` | Preview, theme switching and export orchestration |
 
 ## Document model
@@ -79,8 +79,8 @@ The adapter deliberately keeps parsing separate from the role/header lookup. A f
 - HTML is the fidelity-first format and includes its own style sheet.
 - DOCX preserves editable semantic structures; it is not a pixel-identical copy of the web page.
 - PDF uses Chrome's native print engine to avoid rasterizing the text.
-- RTF preserves Unicode text and common rich-text formatting.
-- Images are linked to the source URL in this initial build. A later asset-embedding layer can download and inline eligible resources with explicit host permission.
+- RTF preserves Unicode text and common rich-text formatting, embedding PNG/JPEG as native picture groups.
+- Image capture defaults to enabled. The content script archives image bytes during scanning; the popup retries eligible OpenAI CDN assets when page access fails. Embedded data URLs share the local document model. The preview filters image nodes independently of message selection. HTML and DOCX preserve image bytes; PDF uses the preview's embedded images; RTF converts supported sources to embedded PNG/JPEG picture data at export time.
 - Interactive cards are represented by the visible static content available in the DOM. Hidden runtime state is not serialized.
 
 ## Privacy model

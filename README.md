@@ -22,7 +22,7 @@ GPT UI Exporter rebuilds a conversation as a readable document instead of flatte
 
 - **GPT-style conversation layout** — keeps user and assistant turns distinct, with clear message hierarchy and a dedicated reading preview.
 - **Rich content** — preserves headings, paragraphs, emphasis, lists, quotes, tables, code, links, MathML and sanitized inline SVG when these are exposed in the page.
-- **Graphics inside the conversation** — keeps eligible diagrams and inline SVG as visual content in the HTML reading view; image references retain their source URLs.
+- **Graphics inside the conversation** — keeps eligible diagrams and inline SVG in HTML, and embeds available GPT-generated and other conversation images for offline HTML, DOCX, PDF and RTF exports.
 - **Choose exactly what to keep** — select individual messages, select all, keep only GPT replies, or invert the selection.
 - **Local-first** — captures stay in the browser extension's local database. No separate account or API key is required.
 
@@ -40,6 +40,10 @@ Use individual checkboxes or the batch actions: **Select all**, **GPT replies on
 
 ![Message-level selection in GPT UI Exporter](docs/images/selection-preview.png)
 
+**Save images** is on by default. Turn it off before capture to skip image downloads, or switch **Include images** off in the preview for a text-only export. SVG diagrams remain intact.
+
+![Image inclusion and selective export — browser test with sample content](docs/images/image-export-preview.png)
+
 ### 3. Export the visual conversation
 
 HTML is the fidelity-first output, with a standalone page and embedded styles. It is the best choice when the GPT-style reading layout and graphical content matter most.
@@ -50,10 +54,10 @@ HTML is the fidelity-first output, with a standalone page and embedded styles. I
 
 | Format | Best for | Output characteristics |
 | --- | --- | --- |
-| **HTML** | Reading, archiving and sharing | Fidelity-first standalone page with embedded styles and MathML; preserves supported inline SVG and rich content |
-| **DOCX** | Further editing and reporting | Editable Word document with semantic headings, paragraphs, lists, tables and other supported structures; not a pixel-identical page copy |
+| **HTML** | Reading, archiving and sharing | Fidelity-first standalone page with embedded styles and MathML; preserves supported inline SVG, embedded images and rich content |
+| **DOCX** | Further editing and reporting | Editable Word document with semantic headings, paragraphs, lists, tables, embedded images and other supported structures; not a pixel-identical page copy |
 | **PDF** | Fixed-layout sharing and printing | Chrome's native print workflow; choose **Save as PDF** |
-| **RTF** | Compatibility with common word processors | Unicode text, common emphasis, code and basic tables |
+| **RTF** | Compatibility with common word processors | Unicode text, common emphasis, code, basic tables and embedded PNG/JPEG pictures |
 
 ## Workflow
 
@@ -127,7 +131,7 @@ After installing or updating the extension, refresh any ChatGPT tab that was alr
 - No separate backend, external AI API or conversation upload is used.
 - Captures are stored in extension-local IndexedDB.
 - Uses Chrome's downloads manager only after an explicit export action; it does not read existing download history.
-- Images are linked to their source URLs in this release; temporary or authenticated image URLs may expire.
+- Captured image bytes are stored locally; the extension may retrieve eligible image assets from their source, including OpenAI image CDN domains. Inaccessible or oversized assets are reported in the preview.
 
 ## Current scope
 
@@ -135,7 +139,7 @@ After installing or updating the extension, refresh any ChatGPT tab that was alr
 - Captures the selected conversation branch and content exposed in the page.
 - Interactive cards are represented by the static content available in the DOM; hidden runtime state is not serialized.
 - Very long conversations have a scan-step limit. The preview reports when that limit is reached.
-- HTML is the fidelity-first format. DOCX and RTF prioritize editable semantic structure rather than pixel-perfect web styling.
+- HTML is the fidelity-first format. DOCX and RTF prioritize editable semantic structure rather than pixel-perfect web styling; RTF embeds supported PNG/JPEG pictures.
 
 ## Documentation
 

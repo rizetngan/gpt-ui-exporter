@@ -33,3 +33,5 @@ h1{margin:14px 0 6px;font-size:18px;line-height:1.35;letter-spacing:-.035em;font
 .privacy svg{color:#7a9a88}.privacy-separator{color:#c7cbd2;margin:0 1px}
 .spin{animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes progress{from{transform:translateX(-100%)}to{transform:translateX(110%)}}
+
+.image-option{display:flex;align-items:center;gap:7px;font-size:12px;margin:12px 0;color:#545c69;cursor:pointer}.image-option input{width:15px;height:15px;margin:0;accent-color:#458365;cursor:pointer}

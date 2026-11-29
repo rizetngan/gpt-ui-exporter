@@ -28,7 +28,7 @@ function renderInline(nodes: InlineNode[], math: (tex: string, display: boolean)
       return text;
     }
     if (node.type === 'math') return math(node.tex, false);
-    if (node.type === 'image') return `<img class="inline-image" src="${safeUrl(node.src, true)}" alt="${esc(node.alt)}">`;
+    if (node.type === 'image') return node.src ? `<img class="inline-image" src="${safeUrl(node.src, true)}" alt="${esc(node.alt)}">` : esc(node.alt ? `[Image unavailable: ${node.alt}]` : '[Image unavailable]');
     return `<a href="${safeUrl(node.href)}" target="_blank" rel="noopener noreferrer">${renderInline(node.children, math)}</a>`;
   }).join('');
 }
@@ -44,7 +44,7 @@ function renderBlock(block: BlockNode, math: (tex: string, display: boolean) => 
       return `<${tag}>${block.items.map((item) => `<li>${renderBlocks(item, math)}</li>`).join('')}</${tag}>`;
     }
     case 'table': return `<div class="table-wrap"><table><tbody>${block.rows.map((row) => `<tr>${row.map((cell) => `<td>${renderInline(cell, math)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    case 'image': return `<figure><img src="${safeUrl(block.src, true)}" alt="${esc(block.alt)}"><figcaption>${esc(block.alt)}</figcaption></figure>`;
+    case 'image': return block.src ? `<figure><img src="${safeUrl(block.src, true)}" alt="${esc(block.alt)}"><figcaption>${esc(block.alt)}</figcaption></figure>` : `<p>${esc(block.alt ? `[Image unavailable: ${block.alt}]` : '[Image unavailable]')}</p>`;
     case 'math': return math(block.tex, block.display);
     case 'svg': return `<div class="diagram">${block.markup}</div>`;
     case 'rule': return '<hr>';
@@ -70,7 +70,7 @@ a{color:#3979c3;text-decoration:underline;text-underline-offset:2px}ul,ol{paddin
 .code-language{position:absolute;top:12px;left:16px;color:#aaa;font:11px/1.2 Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em}
 .inline-code{background:color-mix(in srgb,var(--ink) 8%,transparent);padding:.12em .36em;border-radius:5px;font:.9em "SFMono-Regular",Consolas,monospace}
 .table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.94em}td{border:1px solid var(--line);padding:9px 12px;vertical-align:top}tr:first-child td{font-weight:600;background:color-mix(in srgb,var(--ink) 4%,transparent)}
-img{max-width:100%;height:auto;border-radius:9px}figure{margin:1em 0}figcaption{font-size:12px;color:var(--muted);margin-top:5px}.inline-image{max-width:260px;vertical-align:middle}
+img{max-width:100%;height:auto;border-radius:9px}figure{margin:1em 0}figcaption{font-size:12px;color:var(--muted);margin-top:5px}.inline-image{max-width:min(100%,520px);vertical-align:middle}
 .math-block{padding:12px 16px;margin:1em 0;background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:9px;white-space:pre-wrap;font-family:Georgia,serif}
 .math-inline{font-family:Georgia,serif}.diagram{overflow:auto;margin:1em 0}.diagram svg{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:1.6em 0}
 math{font-size:1.08em}.math-block math{display:block;text-align:center}

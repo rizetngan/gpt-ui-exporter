@@ -16,6 +16,8 @@ export interface ImageInline {
   type: 'image';
   src: string;
   alt: string;
+  width?: number;
+  height?: number;
 }
 
 export interface MathInline {
@@ -58,11 +60,7 @@ export interface TableBlock {
   rows: Array<Array<InlineNode[]>>;
 }
 
-export interface ImageBlock {
-  type: 'image';
-  src: string;
-  alt: string;
-}
+export interface ImageBlock extends ImageInline {}
 
 export interface MathBlock {
   type: 'math';
@@ -100,6 +98,7 @@ export interface ConversationDocument {
   theme: 'light' | 'dark';
   messages: ChatMessage[];
   warnings: string[];
+  imagesCaptured?: boolean;
 }
 
 export interface CaptureProgress {

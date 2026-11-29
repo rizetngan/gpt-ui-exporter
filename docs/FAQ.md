@@ -29,7 +29,7 @@ The extension scans ChatGPT's virtualized scroll area and deduplicates messages 
 
 ## Why might an exported image fail to load?
 
-The first release keeps image source URLs instead of downloading and embedding every remote asset. Temporary, authenticated or expired URLs may not work on another device.
+Version 0.1.3 archives available image bytes locally by default. Expired, restricted or oversized images may still be unavailable and are marked in the preview. Disable Save images before capture to skip image downloads; Include images in the preview controls the output. RTF embeds PNG/JPEG bytes as native picture objects. GIF, BMP and other convertible image formats are rasterized to PNG for RTF only; animated GIFs become a still frame in RTF, while HTML retains the original GIF.
 
 ## Why does PDF open the print dialog?
 

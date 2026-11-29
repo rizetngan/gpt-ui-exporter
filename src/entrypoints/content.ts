@@ -6,7 +6,7 @@ export default defineContentScript({
   main() {
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message?.type !== 'GPT_UI_CAPTURE') return;
-      captureConversation()
+      captureConversation(message.includeImages !== false)
         .then((document) => sendResponse({ ok: true, document }))
         .catch((error: unknown) => sendResponse({
           ok: false,

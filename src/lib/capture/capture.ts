@@ -1,5 +1,7 @@
 import type { ChatMessage, ConversationDocument, CaptureProgress } from '../document/types';
 import { parseMessageContent } from './dom-parser';
+import { ImageArchive } from './image-assets';
+import { imageNodes, withoutImages } from '../document/images';
 import { plainTextFromBlocks } from '../document/normalize';
 
 type MessageRole = 'user' | 'assistant';
@@ -101,14 +103,21 @@ function stableId(node: Element, role: MessageRole, blocks: ChatMessage['blocks'
   return `${role}-${(hash >>> 0).toString(16)}`;
 }
 
-function collectVisible(map: Map<string, ChatMessage>): void {
+function collectVisible(map: Map<string, ChatMessage>, archive?: ImageArchive): void {
   for (const { node, role } of getMessageNodes()) {
     const blocks = parseMessageContent(node);
     const text = plainTextFromBlocks(blocks).trim();
-    if (!blocks.length || !text && !blocks.some((block) => block.type === 'image' || block.type === 'svg')) continue;
+    if (!blocks.length || !text && !blocks.some((block) => block.type === 'svg') && !imageNodes(blocks).length) continue;
 
     const id = stableId(node, role, blocks);
-    if (!map.has(id)) map.set(id, { id, role, blocks });
+    if (archive) {
+      const elements = Array.from(node.querySelectorAll('img'));
+      for (const image of imageNodes(blocks)) archive.capture(image, elements.find(img => (img.currentSrc || img.src) === image.src));
+    }
+    const message = { id, role, blocks };
+    const captured = archive ? message : withoutImages(message);
+    const previous = map.get(id);
+    if (!previous || imageNodes(captured.blocks).length > imageNodes(previous.blocks).length) map.set(id, captured);
   }
 }
 
@@ -144,7 +153,7 @@ function makeTitle(): string {
   return title || 'ChatGPT Conversation';
 }
 
-export async function captureConversation(): Promise<ConversationDocument> {
+export async function captureConversation(includeImages = true): Promise<ConversationDocument> {
   notify({ phase: 'waiting', found: 0, scanned: 0, detail: '等待对话内容加载' });
   const initialNodes = await waitForMessageNodes();
   const anchor = initialNodes[0]?.node;
@@ -157,6 +166,7 @@ export async function captureConversation(): Promise<ConversationDocument> {
   if (await waitForGeneration()) warnings.push('采集时检测到回复仍在生成，最后一条消息可能不完整。');
 
   const messages = new Map<string, ChatMessage>();
+  const archive = includeImages ? new ImageArchive() : undefined;
   const scroller = findScroller(anchor);
   const originalTop = scroller.scrollTop;
   const originalBehavior = scroller.style.scrollBehavior;
@@ -165,7 +175,7 @@ export async function captureConversation(): Promise<ConversationDocument> {
     scroller.style.scrollBehavior = 'auto';
     scroller.scrollTop = 0;
     await sleep(260);
-    collectVisible(messages);
+    collectVisible(messages, archive);
     notify({ phase: 'scanning', found: messages.size, scanned: 1, detail: '正在读取完整对话' });
 
     let lastTop = -1;
@@ -189,7 +199,7 @@ export async function captureConversation(): Promise<ConversationDocument> {
         scroller.scrollTop + Math.max(220, Math.round(scroller.clientHeight * 0.72)),
       );
       await sleep(220);
-      collectVisible(messages);
+      collectVisible(messages, archive);
       scanned += 1;
 
       if (scanned % 4 === 0) {
@@ -203,7 +213,8 @@ export async function captureConversation(): Promise<ConversationDocument> {
     scroller.style.scrollBehavior = originalBehavior;
   }
 
-  const result = Array.from(messages.values());
+  const collected = Array.from(messages.values());
+  const result = archive ? await archive.resolve(collected) : collected;
   if (!result.length) throw new Error('已找到对话区域，但没有提取到可导出的消息内容。请刷新页面后重试。');
   if (result.length < getMessageNodes().length) warnings.push('部分消息未能完成解析，请检查预览中的消息数量。');
 
@@ -214,6 +225,6 @@ export async function captureConversation(): Promise<ConversationDocument> {
   notify({ phase: 'complete', found: result.length, scanned: result.length, detail: '采集完成' });
   return {
     schemaVersion: 1, id, title: makeTitle(), sourceUrl: location.href,
-    capturedAt: new Date().toISOString(), theme, messages: result, warnings,
+    capturedAt: new Date().toISOString(), theme, messages: result, warnings, imagesCaptured: includeImages,
   };
 }
