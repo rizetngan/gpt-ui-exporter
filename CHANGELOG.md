@@ -2,6 +2,9 @@
 
 ## 0.1.2 — Selective message export
 
+- Rework the bilingual project README around the product's core value: exporting GPT-style conversation UI and rich graphical content, not only plain text.
+- Add an optimized product overview graphic showing capture, message selection and multi-format export.
+- Reorganize the README screenshots to highlight the conversation preview, message-level selection and HTML export result.
 - Add individual message checkboxes and batch actions: select all, GPT replies only, and invert selection.
 - Show a live selected-message count; disable all export actions when nothing is selected.
 - Apply the same selected-message set to HTML, DOCX, PDF print output and RTF.

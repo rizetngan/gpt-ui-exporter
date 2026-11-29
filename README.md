@@ -2,7 +2,9 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-Turn long ChatGPT conversations into documents you can review, edit and share.
+**Export the GPT conversation experience—not just its text.**
+
+Turn long ChatGPT conversations into documents you can preview, edit, archive and share. Preserve the message hierarchy, GPT-style reading layout and rich content exposed by the page. HTML is the fidelity-first format; DOCX, PDF and RTF provide format-appropriate outputs.
 
 [![Latest Release](https://img.shields.io/github/v/release/rizetngan/gpt-ui-exporter?display_name=tag)](https://github.com/rizetngan/gpt-ui-exporter/releases)
 [![CI](https://github.com/rizetngan/gpt-ui-exporter/actions/workflows/ci.yml/badge.svg)](https://github.com/rizetngan/gpt-ui-exporter/actions/workflows/ci.yml)
@@ -11,53 +13,62 @@ Turn long ChatGPT conversations into documents you can review, edit and share.
 [Download latest release](https://github.com/rizetngan/gpt-ui-exporter/releases/latest) · [Installation guide](docs/INSTALL.md)
 
 <p align="center">
-  <img src="docs/images/popup-overview.png" alt="GPT UI Exporter Chrome extension popup" width="374">
+  <img src="docs/images/gpt-ui-exporter-overview.webp" alt="GPT UI Exporter: capture a GPT conversation, select messages and export the styled conversation with rich content" width="100%">
 </p>
 
-<p align="center">
-  <img src="docs/images/preview-demo.png" alt="GPT UI Exporter conversation preview" width="100%">
-</p>
+## Not a plain-text conversation dump
 
-<p align="center">
-  <img src="docs/images/selection-preview.png" alt="Select individual messages and GPT replies before export" width="100%">
-</p>
+GPT UI Exporter rebuilds a conversation as a readable document instead of flattening every turn into a block of copied text.
 
-## What it does
-
-- **Rebuilds the conversation** — keeps user and assistant turns distinct and preserves headings, paragraphs, emphasis, lists, quotes, tables, code and links.
-- **Handles long conversations** — scans ChatGPT's virtualized scroll area, deduplicates messages and restores the original page position.
-- **Choose what to export** — select individual turns, all messages, only GPT replies, or invert the selection; export only the messages you need.
+- **GPT-style conversation layout** — keeps user and assistant turns distinct, with clear message hierarchy and a dedicated reading preview.
+- **Rich content** — preserves headings, paragraphs, emphasis, lists, quotes, tables, code, links, MathML and sanitized inline SVG when these are exposed in the page.
+- **Graphics inside the conversation** — keeps eligible diagrams and inline SVG as visual content in the HTML reading view; image references retain their source URLs.
+- **Choose exactly what to keep** — select individual messages, select all, keep only GPT replies, or invert the selection.
 - **Local-first** — captures stay in the browser extension's local database. No separate account or API key is required.
+
+## See the GPT UI workflow
+
+### 1. Preview the conversation
+
+Review the reconstructed conversation before exporting.
+
+![GPT UI Exporter conversation preview](docs/images/preview-demo.png)
+
+### 2. Select the messages you need
+
+Use individual checkboxes or the batch actions: **Select all**, **GPT replies only** and **Invert**. The selected count updates as you make changes.
+
+![Message-level selection in GPT UI Exporter](docs/images/selection-preview.png)
+
+### 3. Export the visual conversation
+
+HTML is the fidelity-first output, with a standalone page and embedded styles. It is the best choice when the GPT-style reading layout and graphical content matter most.
+
+![Standalone HTML export example](docs/images/export-preview.png)
+
+## Export formats and fidelity
+
+| Format | Best for | Output characteristics |
+| --- | --- | --- |
+| **HTML** | Reading, archiving and sharing | Fidelity-first standalone page with embedded styles and MathML; preserves supported inline SVG and rich content |
+| **DOCX** | Further editing and reporting | Editable Word document with semantic headings, paragraphs, lists, tables and other supported structures; not a pixel-identical page copy |
+| **PDF** | Fixed-layout sharing and printing | Chrome's native print workflow; choose **Save as PDF** |
+| **RTF** | Compatibility with common word processors | Unicode text, common emphasis, code and basic tables |
 
 ## Workflow
 
 ```mermaid
 flowchart LR
   A[Open a ChatGPT conversation] --> B[Click GPT UI Exporter]
-  B --> C[Scan and normalize messages]
-  C --> D[Review the preview]
+  B --> C[Capture and rebuild the conversation]
+  C --> D[Preview the GPT-style reading view]
   D --> S[Select messages]
-  S --> E{Choose an export format}
+  S --> E{Choose a format}
   E --> H[HTML]
   E --> W[DOCX]
   E --> P[PDF]
   E --> R[RTF]
 ```
-
-## Export formats
-
-| Format | Best for | Output |
-| --- | --- | --- |
-| HTML | Reading, archiving and sharing | Standalone page with embedded styles and MathML; fidelity-first |
-| DOCX | Further editing and reporting | Editable Word document with semantic structure |
-| PDF | Fixed-layout sharing and printing | Chrome's native print workflow; choose **Save as PDF** |
-| RTF | Compatibility with common word processors | Unicode text, common emphasis, code and basic tables |
-
-## HTML export sample
-
-HTML is the fidelity-first format and can be opened or archived as a standalone document.
-
-![Standalone HTML export example](docs/images/export-preview.png)
 
 ## Install
 
@@ -108,7 +119,7 @@ After installing or updating the extension, refresh any ChatGPT tab that was alr
 | --- | --- | --- |
 | Copy and paste | Quick excerpts | Captures the open conversation in one pass, reducing repeated copying and reformatting |
 | Browser print | Print the current page | Rebuilds the user/assistant message structure before generating a PDF |
-| Save page | Save the webpage itself | Produces standalone HTML plus editable DOCX and RTF exports |
+| Save page | Save the webpage itself | Produces a standalone HTML reading view plus editable DOCX and RTF exports |
 
 ## Privacy and data
 
@@ -124,7 +135,7 @@ After installing or updating the extension, refresh any ChatGPT tab that was alr
 - Captures the selected conversation branch and content exposed in the page.
 - Interactive cards are represented by the static content available in the DOM; hidden runtime state is not serialized.
 - Very long conversations have a scan-step limit. The preview reports when that limit is reached.
-- HTML is the fidelity-first format. DOCX and RTF prioritize editable semantic structure.
+- HTML is the fidelity-first format. DOCX and RTF prioritize editable semantic structure rather than pixel-perfect web styling.
 
 ## Documentation
 
