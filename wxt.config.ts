@@ -18,8 +18,8 @@ export default defineConfig({
     description: 'Restore ChatGPT conversations as polished, editable documents.',
     version,
     icons,
-    permissions: ['activeTab', 'downloads'],
-    host_permissions: ['https://chatgpt.com/*', 'https://chat.openai.com/*', 'https://*.oaiusercontent.com/*', 'https://*.oaistatic.com/*'],
+    permissions: ['activeTab', 'downloads', 'alarms', 'storage'],
+    host_permissions: ['https://api.github.com/*', 'https://chatgpt.com/*', 'https://chat.openai.com/*', 'https://*.oaiusercontent.com/*', 'https://*.oaistatic.com/*'],
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'self'; img-src 'self' data: blob: https:;",
     },

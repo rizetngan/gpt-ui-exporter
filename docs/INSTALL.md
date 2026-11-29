@@ -53,6 +53,8 @@ After Chrome loads the extension, GPT UI Exporter appears in the extensions list
 
 ## Update
 
+The extension checks stable GitHub releases at startup and every six hours. A NEW badge and popup action open the verified release source. Unpacked Chrome extensions cannot overwrite or reload their own files; follow the existing update steps below. Keep the installation path unchanged to preserve the extension identity and local documents.
+
 ### If installed with the Windows script
 
 Run the same PowerShell command again. The script downloads the latest package into the same folder.

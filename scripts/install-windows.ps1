@@ -34,7 +34,7 @@ if ($checksumAsset) {
   }
   Write-Host 'SHA-256 verified.' -ForegroundColor Green
 } else {
-  Write-Warning 'This release has no checksum file; continuing without checksum verification.'
+  throw 'Missing release checksum; installation aborted.'
 }
 
 New-Item -ItemType Directory -Path $installRoot -Force | Out-Null

@@ -4,9 +4,22 @@ import type { ConversationDocument, CaptureProgress } from '../../lib/document/t
 import { completeImageArchive } from '../../lib/capture/image-assets';
 import { saveDocument } from '../../lib/storage/database';
 
+import type { UpdateInfo } from '../../lib/update';
+import { newer } from '../../lib/update';
+
 type ActiveTab = chrome.tabs.Tab | undefined;
 
 export default function App() {
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  useEffect(() => {
+    const load = () => { void chrome.storage.local.get(['releaseUpdate', 'skippedUpdate']).then(({releaseUpdate, skippedUpdate}) => {
+      const candidate = releaseUpdate as UpdateInfo | null;
+      setUpdate(candidate && candidate.version !== skippedUpdate && newer(candidate.version, chrome.runtime.getManifest().version) ? candidate : null);
+    }); };
+    const changed = () => load();
+    load(); chrome.storage.onChanged.addListener(changed);
+    return () => chrome.storage.onChanged.removeListener(changed);
+  }, []);
   const [tab, setTab] = useState<ActiveTab>();
   const [busy, setBusy] = useState(false);
   const [includeImages, setIncludeImages] = useState(true);
@@ -61,9 +74,15 @@ export default function App() {
       <header className="brand">
         <div className="brand-mark"><MessageSquareText size={18} strokeWidth={2.2} /></div>
         <div><strong>GPT UI Exporter</strong><span>Conversation archive</span></div>
-        <span className="version">{chrome.runtime.getManifest().version}</span>
+        <button className="version" title="Check for updates" onClick={() => { void chrome.runtime.sendMessage({type: "CHECK_RELEASE_UPDATE"}); }}>{chrome.runtime.getManifest().version}</button>
       </header>
 
+      {update && <section className="capture-card" aria-label="Software update">
+        <strong>New version {update.version}</strong>
+        <p className="capture-subtitle">Download the update, replace the existing extension folder, then reload it in Chrome.</p>
+        <button className="primary-button" onClick={() => { void chrome.tabs.create({url: update.url}); }}>Get update <ArrowUpRight size={16}/></button>
+        <button onClick={() => { void chrome.storage.local.set({skippedUpdate: update.version}); void chrome.action.setBadgeText({text: ''}); setUpdate(null); }}>Skip this version</button>
+      </section>}
       <section className="capture-card">
         <div className="eyebrow"><span className="live-dot" /> CURRENT TAB</div>
         {isChat ? (
