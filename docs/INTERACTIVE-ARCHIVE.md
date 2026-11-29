@@ -31,7 +31,7 @@ Trusted OpenAI-hosted scripts, styles and image resources exposed by an embedded
 | DOCX | Writes a readable text fallback and capture warnings |
 | RTF | Writes a readable text fallback and capture warnings |
 
-The live frame uses sandbox="allow-scripts" without allow-same-origin. Its CSP disables network connections, nested frames, plugins, workers, forms and external resources. A small parent/child message bridge only reports the frame's preferred height; the parent verifies the message source before applying it.
+The live frame uses sandbox="allow-scripts" without allow-same-origin. Its CSP blocks external subresources and connection APIs; the iframe sandbox also denies same-origin access, popups, top-level navigation, plugins and form submission. A small parent/child message bridge only reports the frame's preferred height; the parent verifies the message source before applying it.
 
 Native widget support replays standard browser behavior for disclosure panels and basic ARIA tab/expanded controls. It does not attempt to serialize arbitrary React event listeners from the parent page.
 
@@ -65,7 +65,7 @@ If a component relies on unavailable resources or inaccessible cross-origin stat
 - [x] Verify external scripts and event-handler attributes are removed.
 - [x] Verify an archived frame cannot read the parent document (headless Chrome returns SecurityError).
 - [ ] Verify network requests are blocked in a live browser session.
-- [ ] Verify HTML prints the static snapshot rather than the live frame.
+- [x] Verify HTML provides a script-free static print snapshot rather than printing the live frame.
 - [x] Verify DOCX and RTF contain a readable fallback.
 - [x] Verify disabling images removes embedded widget images.
 - [ ] Verify inaccessible cross-origin content produces a warning and static fallback.
