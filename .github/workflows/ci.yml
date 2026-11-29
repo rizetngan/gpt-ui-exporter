@@ -21,7 +21,7 @@ jobs:
       - run: npm run build
       - run: npm run zip
       - name: Generate package checksum
-        run: sha256sum .output/gpt-ui-exporter-*-chrome.zip > .output/SHA256SUMS.txt
+        run: mkdir -p acceptance-artifacts && cp .output/gpt-ui-exporter-*-chrome.zip acceptance-artifacts/ && sha256sum acceptance-artifacts/*.zip > acceptance-artifacts/SHA256SUMS.txt
       - name: Upload Chrome acceptance package
         uses: actions/upload-artifact@v4
         with:
