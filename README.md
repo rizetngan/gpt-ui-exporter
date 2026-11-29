@@ -8,7 +8,7 @@ Turn long ChatGPT conversations into documents you can preview, edit, archive an
 
 [![Latest Release](https://img.shields.io/github/v/release/rizetngan/gpt-ui-exporter?display_name=tag)](https://github.com/rizetngan/gpt-ui-exporter/releases)
 [![CI](https://github.com/rizetngan/gpt-ui-exporter/actions/workflows/ci.yml/badge.svg)](https://github.com/rizetngan/gpt-ui-exporter/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
 [Download latest release](https://github.com/rizetngan/gpt-ui-exporter/releases/latest) · [Installation guide](docs/INSTALL.md)
 
@@ -167,4 +167,4 @@ See the [full installation guide](docs/INSTALL.md) for manual setup, updates and
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+First-party source code is licensed under [MPL-2.0](LICENSE). Original documentation text and explanatory diagrams are licensed under [CC BY 4.0](CONTENT-LICENSE). Product screenshots, ChatGPT UI captures, logos and third-party materials are excluded. Runtime dependency licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Releases and tags predating this change retain their original MIT terms.
