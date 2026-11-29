@@ -27,7 +27,7 @@ jobs:
         with:
           name: gpt-ui-exporter-interactive-archive-test
           path: |
-            .output/gpt-ui-exporter-*-chrome.zip
-            .output/SHA256SUMS.txt
+            acceptance-artifacts/*.zip
+            acceptance-artifacts/SHA256SUMS.txt
           retention-days: 14
           if-no-files-found: error
