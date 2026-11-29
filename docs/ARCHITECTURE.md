@@ -31,8 +31,10 @@ Preview page
 
 | Module | Responsibility |
 | --- | --- |
-| `entrypoints/popup` | Detect the active tab, start capture, show progress and open preview |
+| `entrypoints/popup` | Detect the active tab, start capture, show progress, update notice and open preview |
 | `entrypoints/content.ts` | Run the ChatGPT adapter only on supported ChatGPT pages |
+| `entrypoints/background.ts` | Schedule stable-release checks and update badge state |
+| `lib/update.ts` | Compare versions and validate expected release assets before prompting |
 | `lib/capture` | Locate messages, scan virtualized content, parse DOM nodes and archive trusted iframe resources |
 | `lib/capture/interactive.ts` | Capture embedded app source and semantic native widgets |
 | `lib/capture/interactive-assets.ts` | Inline trusted OpenAI-hosted and Blob-backed app assets within size limits |

@@ -47,6 +47,7 @@ After changing the content script, reload the extension and refresh the ChatGPT 
 src/
   entrypoints/
     content.ts          ChatGPT content-script entry
+    background.ts      Stable release update checks
     popup/              Toolbar popup and capture action
     preview/            Conversation preview and export UI
   lib/

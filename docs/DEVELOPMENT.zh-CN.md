@@ -47,6 +47,7 @@ npm install
 src/
   entrypoints/
     content.ts          ChatGPT content script 入口
+    background.ts      稳定版更新检查
     popup/              工具栏弹窗与采集操作
     preview/            对话预览与导出界面
   lib/

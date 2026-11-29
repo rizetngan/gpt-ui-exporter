@@ -9,6 +9,13 @@
 - Exclude account-level ChatGPT actions and inaccessible cross-origin runtime state.
 - Add DOMPurify-based static snapshot sanitization and interactive archive regression tests.
 
+## 0.1.4 — Stable release update checks
+
+- Check stable GitHub Releases at startup and every six hours.
+- Show a NEW toolbar badge and a popup update entry when a newer release is available.
+- Allow users to open the release page or skip a specific version.
+- Confirm the expected Chrome ZIP and SHA256SUMS asset exist before showing an update.
+- Keep installation replacement and Chrome reload under user control; do not silently overwrite unpacked extension files.
 ## 0.1.3 — Image-inclusive export
 
 - Archive available conversation images locally, including generated image cards exposed in ChatGPT responses.

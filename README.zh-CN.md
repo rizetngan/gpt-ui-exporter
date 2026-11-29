@@ -181,4 +181,4 @@ https://github.com/rizetngan/gpt-ui-exporter
 
 本项目原创软件源代码采用 [MPL-2.0](LICENSE)，原创文档文字与说明性流程图采用 [CC BY 4.0](CONTENT-LICENSE)。产品截图、ChatGPT 界面截图、标识及第三方材料不在内容授权范围内。运行时依赖的许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本次调整之前的 Release 和 Tag 仍按原 MIT 条款授权。
 
-> **?????? v0.1.4**???????? 6 ??????????????????????
+> **支持自动检查更新的 v0.1.4**：启动时及每六小时检查一次 GitHub 稳定版 Release；发现新版本后提示用户确认并前往下载页面。
