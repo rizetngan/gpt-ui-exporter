@@ -172,3 +172,5 @@ See the [full installation guide](docs/INSTALL.md) for manual setup, updates and
 ## License
 
 First-party source code is licensed under [MPL-2.0](LICENSE). Original documentation text and explanatory diagrams are licensed under [CC BY 4.0](CONTENT-LICENSE). Product screenshots, ChatGPT UI captures, logos and third-party materials are excluded. Runtime dependency licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Releases and tags predating this change retain their original MIT terms.
+
+> **Update-enabled v0.1.4**: automatic release checks at startup and every six hours; confirm updates using the platform-specific flow.
