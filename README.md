@@ -1,5 +1,7 @@
 # GPT UI Exporter
 
+> **Retired.** This repository is no longer maintained. Its original releases and history are retained for reference. For new installs and updates, use [PageCraft Editor](https://github.com/rizetngan/pagecraft-editor), which supports editable DOCX and RTF exports starting with [v1.14.15](https://github.com/rizetngan/pagecraft-editor/releases/tag/v1.14.15).
+
 [English](README.md) · [简体中文](README.zh-CN.md)
 
 **Export the GPT conversation experience—not just its text.**
