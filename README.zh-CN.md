@@ -1,5 +1,7 @@
 # GPT UI Exporter
 
+> **本项目已退役，不再维护。** 旧版安装包和提交历史保留备查。后续安装和更新请使用 [PageCraft Editor](https://github.com/rizetngan/pagecraft-editor)，从 [v1.14.15](https://github.com/rizetngan/pagecraft-editor/releases/tag/v1.14.15) 起支持导出可编辑的 DOCX 和 RTF。
+
 [English](README.md) · 简体中文
 
 **导出的不只是文字，而是 GPT 对话的界面结构与图形内容。**
